@@ -11,21 +11,45 @@ import analytics as A
 import model as M
 
 DEFS = {
-    "S1": ("MA30 出場", "進場同主策略(≥80)；出場＝分數<45，或『週收盤跌破MA30 且分數<55』"),
+    "S1": ("MA30 減倉", "進出場同主策略(≥80進／<45出)；持有中若週收盤跌破MA30，先減倉到50%，站回MA30就加回全倉；剩下的50%等分數<45才出清。這組規則是看過歷史後挑的（測過近千組變體），僅作樣本外追蹤"),
     "S2": ("橫盤不進場", "出場同主策略(<45)；進場需分數≥80，且26週區間不在歷史最窄25%（非橫盤）"),
-    "S3": ("持有中非主升減碼", "進出場同主策略；持有中若距52週高點回撤≥10%或週收盤跌破MA30，曝險降為50%，回到主升再加滿"),
     "S4": ("VIX 反向分數", "進出場同主策略(80/45)；但『VIX 低於52週中位數』改成反向（VIX 偏高＝偏多）後重算分數。反向是看到原訊號『弱反向』後才決定的，僅作樣本外追蹤"),
-    "S5": ("牛初探單", "進出場同主策略；另外：空手時，若近26週曾自52週高點深跌≥30%、目前仍低於高點≥15%，且成分股站上40週線的比例8週內回升≥0.35，先以50%探單；跌破探單進場價12%停損，主策略進場(分數≥80)後轉全倉。這組參數是看過歷史後挑的（11 次探單），僅作樣本外追蹤"),
-    "S6": ("築底探單", "進出場同主策略；另外：空手時，若近26週最深跌幅≤-40%、連續4週沒再創26週新低（26週低點發生在4週以前，以週收盤計）、且價格離26週低點不超過15%，先以50%探單；跌破探單進場價20%停損（停損當週不再進場）；主策略進場(分數≥80)後轉全倉。這組參數是看過歷史後挑的（歷史只有6次探單，全在1996～2009年，2013年後從未觸發；留一熊市檢驗顯示可信的改善約只有表面的一半），僅作樣本外追蹤"),
+    "S5": ("牛初探單", "進出場同主策略；另外：空手時，若近26週曾自52週高點深跌≥30%、目前仍低於高點≥15%，且成分股站上40週線的比例8週內回升≥0.35，先以50%探單；跌破探單進場價15%停損，主策略進場(分數≥80)後轉全倉。這組參數是看過歷史後挑的（11 次探單），僅作樣本外追蹤"),
+    "S6": ("築底探單", "進出場同主策略；另外：空手時，若近26週最深跌幅≤-40%、連續4週沒再創26週新低（26週低點發生在4週以前，以週收盤計）、且價格離26週低點不超過15%，先以50%探單；不設停損，探單部位持有到主策略進場(分數≥80)後轉全倉。這組參數是看過歷史後挑的（歷史只有6次探單，全在1996～2009年，2013年後從未觸發；留一熊市檢驗顯示可信的改善約只有表面的一半），僅作樣本外追蹤"),
 }
 
-PROBE = dict(lag=8, thr=0.35, deep=-0.30, dd_min=-0.15, stop=0.12, size=0.5)
-BOTTOM = dict(deep=-0.40, lowage=4, prem=0.15, stop=0.20, size=0.5)   # 築底探單（S6）：三個進場條件 + 20% 停損，50% 探單
+PROBE = dict(lag=8, thr=0.35, deep=-0.30, dd_min=-0.15, stop=0.15, size=0.5)   # 牛初探單停損 15%（停損掃描：12～15% 最佳）
+BOTTOM = dict(deep=-0.40, lowage=4, prem=0.15, stop=None, size=0.5)   # 築底探單（S6）：三個進場條件、不設停損（stop=None），50% 探單，持有到主策略進場轉全倉
+
+
+MA30 = dict(cut=0.5)   # ① MA30 減倉（S1）：週收盤跌破MA30 → 減 cut；站回MA30 → 加回全倉
+
+
+def _ma30_trim(score, w30, P=MA30):
+    """① MA30 減倉（S1）：空手時分數≥進場線→全倉；持有中分數<出場線→全出；否則全倉遇『週收盤≤MA30』→降為 1-cut，
+    降倉後週收盤站上MA30（>0）→加回全倉。進場當週不減倉（同回測 trim_study.py）。回傳曝險序列。"""
+    w = w30.fillna(0.0).values; sv = score.values; lv, out = 0.0, []
+    for i, sc in enumerate(sv):
+        if np.isnan(sc): lv = 0.0
+        elif lv == 0.0:
+            if sc >= C.STRAT_ENTRY - 1e-9: lv = 1.0
+        elif sc < C.STRAT_EXIT - 1e-9: lv = 0.0
+        elif lv == 1.0 and w[i] <= 0: lv = 1.0 - P["cut"]
+        elif lv < 1.0 and w[i] > 0: lv = 1.0
+        out.append(lv)
+    return pd.Series(out, index=score.index)
 
 
 def _cagr(n):
     n = n.dropna()
     return float((1 + n).prod() ** (252 / len(n)) - 1) if len(n) > 250 else None
+
+
+def _exit_flags(log, last_t):
+    """本週（最後一個週五）剛結束的探單：轉主策略＝補到全倉；停損＝出清。供報表提醒用。"""
+    le = log[-1] if log else None
+    now = bool(le and le["exit"] == str(last_t.date()))
+    return dict(converted_now=bool(now and le["why"] == "轉主策略"), stopped_now=bool(now and le["why"] == "停損"), last_exit=le)
 
 
 def _probe(cs, dd, e_main, breadth, P=PROBE):
@@ -39,12 +63,12 @@ def _probe(cs, dd, e_main, breadth, P=PROBE):
         px = float(cs.iloc[i])
         if e_main.iloc[i] >= 1:
             if inp:
-                log.append(dict(entry=str(ent.date()), exit=str(t.date()), ret=px / ep - 1, why="轉主策略"))
+                log.append(dict(entry=str(ent.date()), exit=str(t.date()), entry_px=float(ep), exit_px=px, ret=px / ep - 1, why="轉主策略"))
             inp = False
             out.append(1.0)
             continue
-        if inp and px <= ep * (1 - P["stop"]):
-            log.append(dict(entry=str(ent.date()), exit=str(t.date()), ret=px / ep - 1, why="停損"))
+        if inp and P["stop"] is not None and px <= ep * (1 - P["stop"]):
+            log.append(dict(entry=str(ent.date()), exit=str(t.date()), entry_px=float(ep), exit_px=px, ret=px / ep - 1, why="停損"))
             inp = False
         if (not inp) and trig.iloc[i] and deep_ok.iloc[i] and dd_ok.iloc[i]:
             inp, ep, ent = True, px, t
@@ -52,6 +76,7 @@ def _probe(cs, dd, e_main, breadth, P=PROBE):
     state = dict(active=bool(inp), entry_date=str(ent.date()) if inp else None, entry_px=float(ep) if inp else None,
                  new_this_week=bool(inp and ent == cs.index[-1]), trig_now=bool(trig.iloc[-1]),
                  deep_ok=bool(deep_ok.iloc[-1]), dd_ok=bool(dd_ok.iloc[-1]), mind=float(mind.iloc[-1]) if pd.notna(mind.iloc[-1]) else None)
+    state.update(_exit_flags(log, cs.index[-1]))
     return pd.Series(out, index=cs.index), log, state
 
 
@@ -70,12 +95,12 @@ def _bottom(cs, dd, e_main, P=BOTTOM):
         px = float(cs.iloc[i])
         if e_main.iloc[i] >= 1:
             if inp:
-                log.append(dict(entry=str(ent.date()), exit=str(t.date()), ret=px / ep - 1, why="轉主策略"))
+                log.append(dict(entry=str(ent.date()), exit=str(t.date()), entry_px=float(ep), exit_px=px, ret=px / ep - 1, why="轉主策略"))
             inp = False
             out.append(1.0)
             continue
-        if inp and px <= ep * (1 - P["stop"]):
-            log.append(dict(entry=str(ent.date()), exit=str(t.date()), ret=px / ep - 1, why="停損"))
+        if inp and P["stop"] is not None and px <= ep * (1 - P["stop"]):
+            log.append(dict(entry=str(ent.date()), exit=str(t.date()), entry_px=float(ep), exit_px=px, ret=px / ep - 1, why="停損"))
             inp, cd = False, i
         if (not inp) and trig.iloc[i] and i > cd:
             inp, ep, ent = True, px, t
@@ -85,6 +110,7 @@ def _bottom(cs, dd, e_main, P=BOTTOM):
                  new_this_week=bool(inp and ent == cs.index[-1]), trig_now=bool(trig.iloc[-1]),
                  deep_ok=bool(deep_ok.iloc[-1]), age_ok=bool(age_ok.iloc[-1]), prem_ok=bool(prem_ok.iloc[-1]),
                  mind=f(mind.iloc[-1]), lowage=(int(lowage.iloc[-1]) if pd.notna(lowage.iloc[-1]) else None), prem=f(prem.iloc[-1]))
+    state.update(_exit_flags(log, cs.index[-1]))
     return pd.Series(out, index=cs.index), log, state
 
 
@@ -111,7 +137,7 @@ def compute(score, raw, sox, wd, e_main, t0):
 
     w = lambda i: 0.0 if np.isnan(wv[i]) else wv[i]
     exps = {
-        "S1": run(lambda i, s: s >= C.STRAT_ENTRY - 1e-9, lambda i, s: s < C.STRAT_EXIT - 1e-9 or (w(i) < 0 and s < 55)),
+        "S1": _ma30_trim(score, w30),
         "S2": run(lambda i, s: s >= C.STRAT_ENTRY - 1e-9 and not tv[i], lambda i, s: s < C.STRAT_EXIT - 1e-9),
     }
     core = [k for k in C.CORE if k in raw.columns]
@@ -126,10 +152,6 @@ def compute(score, raw, sox, wd, e_main, t0):
             elif lv == 1.0 and x < C.STRAT_EXIT - 1e-9: lv = 0.0
             o4.append(lv)
         exps["S4"] = pd.Series(o4, index=score.index)
-    s3 = e_main.astype(float).copy()
-    weak = (dd <= -0.10) | (w30 <= 0)
-    s3[base & weak.reindex(base.index).fillna(False)] = 0.5
-    exps["S3"] = s3
     s5 = pr_log = pr_state = None
     if "D1_breadth" in raw.columns:
         s5, pr_log, pr_state = _probe(cs, dd, e_main, raw["D1_breadth"])
@@ -140,25 +162,22 @@ def compute(score, raw, sox, wd, e_main, t0):
     # ---- 目前狀態說明（原因）與條件檢查 ----
     sc = float(score.iloc[-1]); ddn = float(dd.iloc[-1]); wn = float(w30.iloc[-1]); tg = bool(tight.iloc[-1])
     ENT, EXI = C.STRAT_ENTRY, C.STRAT_EXIT
-    weak_now = bool((ddn <= -0.10) or (wn <= 0))
     def held_of(k): return bool(exps[k].iloc[-1] > 0) if k in exps else bool(base.iloc[-1])
     why = {}
     why["main"] = (f"持有中，分數 {sc:.0f} ≥{EXI:.0f}，未達出場線" if base.iloc[-1] else f"分數 {sc:.0f} <{ENT:.0f}，未達進場線")
-    if held_of("S1"):
-        why["S1"] = ("分數<45，出場" if sc < EXI else "週收盤跌破MA30且分數<55，出場" if (wn < 0 and sc < 55) else f"持有中；出場條件未觸發（分數 {sc:.0f}，週收盤距MA30 {wn*100:+.0f}%）")
+    e1 = exps["S1"]; e1_now = float(e1.iloc[-1]); e1_prev = float(e1.iloc[-2]) if len(e1) > 1 else 0.0
+    if e1_now >= 1.0:
+        why["S1"] = f"持有中，全倉（週收盤距MA30 {wn*100:+.0f}%）" + ("；本週站回MA30，加回全倉" if e1_prev == 0.5 else "")
+    elif e1_now > 0:
+        why["S1"] = f"持有中，減倉到{e1_now*100:.0f}%（週收盤距MA30 {wn*100:+.0f}%，站回MA30才加回；分數<{EXI:.0f}全出）"
     else:
-        why["S1"] = (f"分數 {sc:.0f} <{ENT:.0f}，未達進場線" if sc < ENT else "分數≥80，進場")
+        why["S1"] = (f"分數 {sc:.0f} <{ENT:.0f}，未達進場線" if sc < ENT else "分數≥80，進場") if not base.iloc[-1] else "已出清"
     if held_of("S2"):
         why["S2"] = f"持有中，分數 {sc:.0f} ≥{EXI:.0f}，未達出場線"
     elif sc >= ENT:
         why["S2"] = "分數≥80，但26週橫盤中，暫不進場" if tg else "分數≥80且非橫盤，可進場"
     else:
         why["S2"] = f"分數 {sc:.0f} <{ENT:.0f}，未達進場線（目前{'橫盤中' if tg else '非橫盤'}）"
-    if base.iloc[-1]:
-        why["S3"] = (f"持有中，距52週高點 {ddn*100:.0f}%、週收盤距MA30 {wn*100:+.0f}%，已達減碼條件，降為50%" if weak_now
-                     else "持有中，主升（回撤<10%且在MA30上），全倉")
-    else:
-        why["S3"] = ("空手（同主策略）；目前已達減碼條件，若此時進場將先以50%持有" if weak_now else "空手（同主策略）；目前未達減碼條件")
     if s4 is not None:
         sc4 = float(s4.iloc[-1]); a7 = float(raw["A7_vix"].iloc[-1])
         if held_of("S4"):
@@ -180,7 +199,7 @@ def compute(score, raw, sox, wd, e_main, t0):
     if base.iloc[-1]:
         why["S6"] = "持有中（同主策略，築底探單只在空手時啟動）"
     elif bt_state["active"]:
-        why["S6"] = f"探單中（50%）：{bt_state['entry_date']} 進場、進場價 {bt_state['entry_px']:,.0f}，跌破 {bt_state['entry_px']*(1-BOTTOM['stop']):,.0f} 停損；主策略分數≥{ENT:.0f} 後轉全倉"
+        why["S6"] = f"探單中（50%）：{bt_state['entry_date']} 進場、進場價 {bt_state['entry_px']:,.0f}（不設停損）；主策略分數≥{ENT:.0f} 後轉全倉"
     else:
         miss = []
         if not bt_state["deep_ok"]: miss.append(f"近26週最深 {bt_state['mind']*100:.0f}%（要 ≤{BOTTOM['deep']*100:.0f}%）" if bt_state["mind"] is not None else "近26週最深跌幅資料不足")
@@ -193,12 +212,17 @@ def compute(score, raw, sox, wd, e_main, t0):
             if x == v[-1]: k += 1
             else: break
         return k
-    weak_ser = ((dd <= -0.10) | (w30 <= 0)).fillna(False)
+    red_run = 0
+    for x in e1.values[::-1]:
+        if x == 0.5: red_run += 1
+        else: break
+    red_since = str(e1.index[-red_run].date()) if red_run else None
     checks = dict(
         range=dict(value=float(rng26.iloc[-1]), thr=float(rng26.expanding(104).quantile(0.25).iloc[-1]), tight=tg,
                    weeks=run_len(tight), median=float(rng26.median())),
-        pull=dict(dd=ddn, w30=wn, dd_hit=bool(ddn <= -0.10), ma_hit=bool(wn <= 0), weak=weak_now, weeks=run_len(weak_ser)),
-        ma30=dict(hit=bool(wn < 0 and sc < 55), w30=wn, score=sc),
+        ma30=dict(P=MA30, w30=wn, below=bool(wn <= 0), exposure=e1_now, prev=e1_prev, held_main=bool(base.iloc[-1]),
+                  new_cut=bool(e1_prev >= 1.0 and 0 < e1_now < 1.0), readd_now=bool(e1_prev == 0.5 and e1_now >= 1.0),
+                  reduced=bool(0 < e1_now < 1.0), weeks=red_run, since=red_since, score=sc),
         held_main=bool(base.iloc[-1]), score=sc)
     if s5 is not None:
         b_old = raw["D1_breadth"].shift(PROBE["lag"]).iloc[-1]
@@ -209,13 +233,13 @@ def compute(score, raw, sox, wd, e_main, t0):
                                stop_px=(pr_state["entry_px"] * (1 - PROBE["stop"]) if pr_state["active"] else None),
                                last_px=float(cs.iloc[-1]), ret_since=(float(cs.iloc[-1] / pr_state["entry_px"] - 1) if pr_state["active"] else None),
                                n_hist=len(rets), win_hist=(float(np.mean([r > 0 for r in rets])) if rets else None),
-                               mean_hist=(float(np.mean(rets)) if rets else None), **pr_state)
+                               mean_hist=(float(np.mean(rets)) if rets else None), log=pr_log, **pr_state)
     bt_rets = [x["ret"] for x in bt_log]
     checks["bottom"] = dict(P=BOTTOM, held_main=bool(base.iloc[-1]), dd=ddn, last_px=float(cs.iloc[-1]),
-                            stop_px=(bt_state["entry_px"] * (1 - BOTTOM["stop"]) if bt_state["active"] else None),
+                            stop_px=(bt_state["entry_px"] * (1 - BOTTOM["stop"]) if (bt_state["active"] and BOTTOM["stop"] is not None) else None),
                             ret_since=(float(cs.iloc[-1] / bt_state["entry_px"] - 1) if bt_state["active"] else None),
                             n_hist=len(bt_rets), win_hist=(float(np.mean([r > 0 for r in bt_rets])) if bt_rets else None),
-                            mean_hist=(float(np.mean(bt_rets)) if bt_rets else None), **bt_state)
+                            mean_hist=(float(np.mean(bt_rets)) if bt_rets else None), log=bt_log, **bt_state)
     if s4 is not None:
         a7 = float(raw["A7_vix"].iloc[-1])
         checks["vixrev"] = dict(score_rev=float(s4.iloc[-1]), score=sc, vix_vs_med=(1 / (1 + a7) - 1) if a7 > -0.99 else None, a7=a7,
