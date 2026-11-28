@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>半導體牛熊預判模型 V1.7</title>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#FCF8F0"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%232b2a27%27/%3E%3Cpath d=%27M6 22l7-8 5 5 8-11%27 stroke=%27%23fcf8f0%27 stroke-width=%273%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<!--__CHARTJS__--><script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script><!--/__CHARTJS__-->
+<style>
+:root{--bg:#FCF8F0;--card:#fff;--bd:#E9E1CF;--line:#F1EADA;--tx:#26241f;--mu:#756f63;--g:#2e9e5b;--y:#e0b73a;--o:#e68a3c;--r:#d1453b;--up:#d1453b;--up2:#e8847b;--dn:#2e9e5b;--dn2:#7bb662;--ink:#2b2a27}/* 台股習慣：紅漲綠跌＝牛紅熊綠；--g/--r 只用在「可信度、警示」這類好壞語意 */
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+main{max-width:1120px;margin:0 auto;padding:0 18px 72px}
+h1{font-size:24px;line-height:1.3;margin:0;font-weight:700;letter-spacing:.01em}h1 .ver{font-size:13px;font-weight:600;color:var(--mu);margin-left:10px;border:1px solid var(--bd);border-radius:999px;padding:1px 9px;vertical-align:3px}
+h2{font-size:16.5px;line-height:1.4;margin:0 0 12px;font-weight:650}
+.sub{color:var(--mu);font-size:12.5px;line-height:1.55}
+a{color:inherit}:focus-visible{outline:2px solid #3b78c2;outline-offset:2px;border-radius:4px}
+.mast{padding:26px 0 12px}.chips{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:13px;color:var(--mu)}.chips b{color:var(--tx);font-weight:600}
+.meta{margin-top:6px}.meta .sub{padding:4px 0 0}
+.nav{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow-x:auto;margin:0 -18px 8px;padding:8px 18px;background:rgba(252,248,240,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
+.nav a{flex:none;text-decoration:none;font-size:13.5px;color:var(--mu);padding:6px 13px;border-radius:999px}.nav a:hover{color:var(--tx)}.nav a.on{background:var(--ink);color:#fff}
+section.sec{scroll-margin-top:56px;padding-top:22px}.sech{font-size:20px;font-weight:700;margin:0 0 14px;letter-spacing:.01em}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px 22px;margin-bottom:16px;overflow:hidden}
+.card h2{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.card .hero-top h2,.card.hero h2{border:0;padding:0}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}.grid .card{margin-bottom:0}
+.banner{border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:600;font-size:14px}
+.b-red{background:#fbe4e1;color:#a52f26;border:1px solid #efb5ae}.b-yel{background:#fdf6df;color:#7a5b00;border:1px solid #ecd9a0}
+.score{font-size:76px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.stars{font-size:20px;letter-spacing:2px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:var(--card);color:var(--mu);font-weight:600;font-size:12px;position:sticky;top:0;border-bottom:1px solid var(--bd)}
+tbody tr:hover td,table tr:hover td{background:#FDFAF2}
+td:first-child,th:first-child,td.l,th.l{text-align:left;white-space:normal}
+.scroll{overflow:auto;max-height:520px;-webkit-overflow-scrolling:touch}
+table.stat{table-layout:auto}table.stat th,table.stat td:first-child{white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.6}
+.pass{background:#e2f3e8;color:#1d7a43}.weak{background:#fbf1cf;color:#7a5b00}.fail{background:#f0ede6;color:#8a8478}.rev{background:#fbe4e1;color:#a52f26}
+.pos{color:var(--up)}.neg{color:var(--dn)}
+.hm td{text-align:center;color:#222}.hm th{text-align:center}
+.note{font-size:12.5px;color:var(--mu);margin-top:10px;line-height:1.6}
+canvas{max-height:340px}
+.cred{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;border:1.5px solid;border-radius:12px;background:#fff;padding:9px 14px;margin:0 0 16px;font-size:13.5px}
+.credtag{color:#fff;font-weight:700;border-radius:8px;padding:2px 11px;font-size:14px}
+.lay{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#FFFEFB}
+.lay .hd{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px}.lay .hd b{font-size:15px;white-space:nowrap}.lay .hd .sub{flex-basis:100%;margin-left:30px}
+.dot{width:20px;height:20px;border-radius:50%;display:inline-block;flex:none}
+.sig{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font-size:12.5px;padding:5px 0;border-top:1px dashed var(--line)}
+.sig:first-of-type{margin-top:6px}
+.top2{display:grid;gap:16px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:stretch;margin-bottom:16px}.top2.one{grid-template-columns:1fr}.top2>.card{margin:0}
+@media(max-width:860px){.top2{grid-template-columns:1fr}}
+.lgrid{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start}.lgrid .lay{margin:0}
+@media(max-width:1100px){.lgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.lgrid{grid-template-columns:1fr}}
+.hmb{padding:4px 12px;border:1px solid var(--bd);border-radius:999px;background:#fff;cursor:pointer;font-size:12.5px}.hmb.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+details>summary{cursor:pointer;list-style:none;font-weight:600}details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";display:inline-block;width:1.1em;color:var(--mu);transition:transform .15s}details[open]>summary::before{transform:rotate(90deg)}
+details.banner>summary{font-weight:600}
+.hero{border-left:0}.hero-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.hero-act small{display:block;color:var(--mu);font-size:12.5px;margin-bottom:2px}.hero-act b{display:block;font-size:40px;line-height:1.1;font-weight:700;color:var(--c)}
+.hero-score{text-align:right}.hero-score .gl{font-size:17px;font-weight:700;margin-top:4px}
+.meter{position:relative;height:10px;border-radius:6px;margin:30px 6px 0;background:linear-gradient(90deg,#dde3ea 0 var(--x),#efe7d4 var(--x) var(--e),#f2c8c3 var(--e) 100%)}
+.meter i{position:absolute;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 1px var(--c),0 2px 6px rgba(0,0,0,.18);transform:translateX(-50%)}
+.mt{position:relative;height:20px;margin:6px 6px 0;font-size:12px;color:var(--mu)}.mt span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mu)}.facts b{color:var(--tx);font-weight:600}
+.research>summary{display:flex;align-items:baseline;gap:10px;padding:14px 18px;background:var(--card);border:1px solid var(--bd);border-radius:14px}.research>summary h2{margin:0;padding:0;border:0;display:inline}
+.research[open]>summary{margin-bottom:16px}.rbody>.card:last-child{margin-bottom:0}
+@media(max-width:700px){main{padding:0 12px 56px}.nav{margin:0 -12px 6px;padding:8px 12px}.card{padding:16px 14px;border-radius:12px}.score{font-size:64px}.hero-act b{font-size:34px}
+.card table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+table.stat{font-size:11.5px}table.stat th,table.stat td{padding:5px 4px}table.stat th:nth-child(2),table.stat td:nth-child(2),table.stat th:nth-child(7),table.stat td:nth-child(7){display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style></head><body><main id="app"></main>
+<script>
+const R = /*__DATA__*/null;
+const $ = s => document.querySelector(s);
+// 圖表防呆：Chart.js 沒載入或單一圖表出錯時，只讓那張圖顯示提示，不影響其餘圖表與互動功能
+let CHART_FAILS=0;
+const NC=(el,cfg)=>{try{if(typeof Chart==='undefined')throw new Error('Chart.js 未載入');return new Chart(el,cfg)}catch(e){CHART_FAILS++;try{const c=(typeof el==='string'?document.querySelector(el):el);if(c&&c.parentNode){const n=document.createElement('div');n.className='sub';n.style.cssText='padding:14px;border:1px dashed #d8cfc0;border-radius:8px;text-align:center';n.textContent='⚠ 這張圖無法顯示（'+e.message+'）；上方與下方的數字表格不受影響。';c.parentNode.replaceChild(n,c)}}catch(_){}console.error(e)}};
+if(typeof Chart!=='undefined'){try{const D=Chart.defaults;D.font.family=getComputedStyle(document.body).fontFamily;D.font.size=12;D.color='#756f63';D.borderColor='rgba(43,42,39,.07)';const L=D.plugins.legend.labels;L.usePointStyle=true;L.boxWidth=8;L.boxHeight=8;L.padding=14;const T=D.plugins.tooltip;T.backgroundColor='rgba(43,42,39,.94)';T.padding=10;T.cornerRadius=8;D.scales.category.ticks.maxRotation=0;D.scales.category.ticks.autoSkip=true}catch(e){}}
+const pct=(x,d=1)=>x==null?'—':(x*100).toFixed(d)+'%';
+const num=(x,d=2)=>x==null?'—':Number(x).toFixed(d);
+const cls=x=>x==null?'':x>0?'pos':'neg';
+const LC={G:'var(--up)',Y:'var(--y)',R:'var(--dn)',N:'#ccc'};
+const LT={G:'紅燈（偏多）',Y:'黃燈',R:'綠燈（偏空）',N:'無資料'};
+const SRC_NOTE='來源：Yahoo Finance / FRED / FinMind；訊號 T 日收盤產生、T+1 成交';
+function vtag(v){const m={'通過':'pass','弱通過(未過多重檢定)':'weak','未通過':'fail','顯著反向':'rev','弱反向':'rev'};return `<span class="tag ${m[v]||'fail'}">${v}</span>`}
+function heat(v){if(v==null)return '#eee';const a=Math.min(1,Math.abs(v)/0.05);return v>0?`rgba(209,69,59,${.15+.6*a})`:`rgba(46,158,91,${.15+.6*a})`}
+
+const M=R.meta,CU=R.current;let h='';
+const TPE=iso=>{try{return new Date(iso).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'（台北）'}catch(e){return ''}};
+const genIso=M.stale?(M.last_ok_iso||M.generated_iso):M.generated_iso;
+const SECT=(id,t)=>`<section id="${id}" class="sec"><h2 class="sech">${t}</h2>`;
+h+=`<header class="mast"><h1>半導體牛熊預判模型<span class="ver">V1.7</span></h1><div class="chips"><span>價格資料截至 <b>${(M.fresh||{}).price_last||'—'}</b></span><span>${M.stale?'最後成功更新':'更新於'} <b>${(genIso&&TPE(genIso))||(M.generated+' UTC')}</b></span></div><details class="meta"><summary class="sub">報告說明</summary><div class="sub">${M.stale?'最後成功更新':'產生時間'} ${M.stale?(M.last_ok_generated||M.generated):M.generated}｜價格資料截至 ${(M.fresh||{}).price_last||'—'}｜資料週數 ${M.n_weeks}（${M.first_week} ～ ${M.last_week}）｜分數方案：${CU.scheme_label}｜總試驗數 ${M.trials}（訊號/方案）＋${M.strategy_trials||0}（進出場網格）｜僅用日／週／月資料</div></details></header><nav class="nav" aria-label="章節"><a href="#s-now">今日判讀</a><a href="#s-sig">訊號</a><a href="#s-track">追蹤紀錄</a><a href="#s-res">研究驗證</a><a href="#s-limit">限制</a></nav>`;
+const CR=CU.cred;
+let CREDH='';if(CR)CREDH=`<div class="cred" style="border-color:${CR.color}"><span class="credtag" style="background:${CR.color}">可信度：${CR.label}</span><span>目前狀態歷史上的獨立事件數：分數分級 <b>${CR.n_grade}</b> 次、燈號組合 <b>${CR.n_pattern}</b> 次，取較少者 <b>${CR.n}</b> 次。</span><span class="sub">≥${CR.ok_thr} 參考｜${CR.weak_thr}–${CR.ok_thr-1} 勉強｜&lt;${CR.weak_thr} 不要當真。這只代表「歷史樣本夠不夠」，不代表會不會準。</span></div>`;
+if(M.synthetic)h+=`<div class="banner b-red">⚠ 合成資料模式：以下所有數字都是程式測試用的假資料，沒有任何市場意義，請勿據此操作。</div>`;
+const ago=iso=>{if(!iso)return '時間不明';const ms=Date.now()-new Date(iso).getTime();const hh=ms/36e5;return hh<1?'不到 1 小時':hh<48?Math.round(hh)+' 小時':Math.floor(hh/24)+' 天'};
+if(M.stale)h+=`<div class="banner b-red">⚠ 本次更新失敗（${M.failed_at||'時間未記錄'}）${(M.failed_count||0)>1?`，已連續失敗 ${M.failed_count} 次`:''}。目前顯示的是 <b>${M.last_ok_generated||M.generated}</b> 成功更新的結果（價格資料截至 ${M.last_ok_price_last||(M.fresh||{}).price_last||'—'}，距今約 ${ago(M.last_ok_iso||M.generated_iso)}），<b>數字已過期，請勿當作最新狀態</b>。<div class="sub" style="margin-top:4px;font-weight:400">錯誤：${M.error}</div></div>`;
+let FRESHH='';{const F=M.fresh||{items:[],fallback:[]};const ageD=M.generated_iso?Math.floor((Date.now()-new Date(M.generated_iso).getTime())/864e5):0;
+if(!M.stale&&M.generated_iso&&ageD>(M.max_age_days||8))FRESHH+=`<div class="banner b-red">⚠ 這份報告是 ${ageD} 天前產生的（${M.generated}），超過 ${M.max_age_days||8} 天沒更新，自動更新可能失敗，以下數字已過期。</div>`;
+if(F.items.length)FRESHH+=`<div class="banner b-red">⚠ 資料過期：${F.items.map(x=>`<b>${x.key}</b> 最後資料 ${x.last}（落後 ${x.days} 天，上限 ${x.limit} 天）`).join('；')}。這些序列的訊號可能不是最新狀態。</div>`;
+if(F.fallback.length)FRESHH+=`<div class="banner b-red">⚠ 下載失敗、改用舊快取：<ul style="margin:6px 0 0 18px;font-weight:400">${F.fallback.map(w=>`<li>${w}</li>`).join('')}</ul></div>`;
+if(!FRESHH)FRESHH=`<div class="sub" style="margin:0 0 8px">✓ 資料新鮮：價格資料截至 ${F.price_last}，所有序列都在新鮮度上限內（明細見底部「資料新鮮度與品質」）</div>`;}
+let WARNH='';if(M.warnings.length&&M.simple)WARNH=`<details class="banner b-yel"><summary>資料與限制警示（${M.warnings.length} 項，點開查看）</summary><ul style="margin:6px 0 0 18px;font-weight:400">${M.warnings.map(w=>`<li>${w}</li>`).join('')}</ul></details>`;
+else if(M.warnings.length)WARNH=`<div class="banner b-yel">資料與限制警示<ul style="margin:6px 0 0 18px;font-weight:400">${M.warnings.map(w=>`<li>${w}</li>`).join('')}</ul></div>`;
+
+// 總體狀態
+const g=CU.grade;
+let CONCL='';
+if(M.simple){const s12=CU.stats_grade&&CU.stats_grade['12'];const lv=CR?CR.level:(s12&&s12.indep>=8?'ok':'no');
+const msg={ok:['var(--g)','樣本尚可，可作參考（仍非預測）'],weak:['#9a7400','樣本偏少，只能勉強參考'],no:['var(--r)','獨立事件不足，這個數字不要當真']}[lv];
+CONCL=`<div class="card" style="border-left:6px solid ${g.color}"><h2>一句話結論</h2><div style="font-size:16px;line-height:1.7">目前狀態：<b style="color:${g.color}">${g.label}（${num(CU.score,0)} 分）</b>，燈號組合 ${CU.pattern}。${s12?`歷史上同分級之後 12 週：上漲機率 <b>${pct(s12.win,0)}</b>（全部週數基準 ${pct(s12.base_win,0)}），中位報酬 <b>${pct(s12.median)}</b>，獨立事件 <b>${s12.indep}</b> 次（同燈號組合僅 ${CR?CR.n_pattern:'—'} 次）。<br><span style="color:${msg[0]};font-weight:600">${msg[1]}</span>`:'歷史樣本不足，無法給出分布。'}</div></div>`;}
+const LAYERS=[['A','價格','費半自己的趨勢與相對大盤的強弱：市場已經用價格說了什麼'],['B','流動性','美元、利率、金融環境：資金是鬆還是緊'],['C','景氣','營收、工業生產、設備與記憶體股：基本面循環走到哪'],['D','廣度','成分股有幾檔在漲：是全面上漲，還是只靠少數權值股']];
+const SGN={};R.signals.forEach(s=>SGN[s.name]=s);const INFO=CU.core_info||{};
+function layerCard(L,nm,desc){const v=CU.lights[L]||{light:'N',share:null,n:0};
+const keys=(CU.core||Object.keys(INFO)).filter(k=>k[0]===L);
+const rows=keys.map(k=>{const i=INFO[k]||{};const s=SGN[k];const st=i.state!=null?i.state:(s?s.state:null);
+const lab=i.label||(s&&s.label)||k;const stt=st==null?'<span class="sub">—</span>':st?'<span class="pos">●多</span>':'<span class="neg">●空</span>';
+const vt=s?vtag(s.verdict):'<span class="tag fail">未評估(歷史過短)</span>';
+return `<div class="sig"><span>${stt}　${lab}</span><span>${vt}</span></div>`}).join('');
+return `<div class="lay"><div class="hd"><span class="dot" style="background:${LC[v.light]}"></span><b>${nm}</b><span class="sub">${LT[v.light]}｜偏多 ${v.share==null?'—':pct(v.share,0)}（${v.n}項）</span></div><div class="sub" style="margin-top:2px">${desc}</div>${rows}</div>`}
+function phaseCard(){const P=R.phase;if(!P)return '';
+const COL={'牛-主升':'var(--up)','牛-回檔':'var(--up2)','過渡':'var(--y)','震盪':'#9a9488','熊-築底':'#3b8fb5','熊-下跌':'var(--dn)'};
+const c=s=>COL[s]||'#999';const tag=(s)=>s?`<span class="tag" style="background:${c(s)};color:#fff;padding:2px 8px;border-radius:10px;font-size:12px">${s}</span>`:'—';
+const arrow={升:'▲ 升',平:'■ 平',降:'▼ 降'}[P.trend];
+const lab=t=>`<div style="font-weight:700;font-size:13px;margin:18px 0 6px;color:var(--mu)">${t}</div>`;
+const hr=P.hist.filter(x=>x).map((x,i,a)=>{const lb=['8週前','4週前','上週','本週'][4-a.length+i];return `<tr><td class="l">${lb}（${x.date}）</td><td>${num(x.score,0)}</td><td>${x.bulls==null?'—':x.bulls+'/'+x.n}</td><td>${pct(x.dd,0)}</td><td>${pct(x.w30,0)}</td><td class="l">${tag(x.state)}${x.raw_state&&x.raw_state!==x.state?` <span class="sub">（當週原始：${x.raw_state}）</span>`:''}</td></tr>`}).join('');
+const sr=P.stats.map(x=>`<tr${x.state===P.state?' style="font-weight:700;background:#f7f1e3"':''}><td class="l">${tag(x.state)}</td><td class="l sub" style="white-space:normal;min-width:220px">${x.desc}</td><td>${x.weeks}</td><td>${x.indep}</td><td class="${cls(x.r12)}">${pct(x.r12)}</td><td>${pct(x.win12,0)}</td><td class="neg">${pct(x.p10,0)}</td><td class="${cls(x.r12_early)}">${pct(x.r12_early)}</td><td class="${cls(x.r12_late)}">${pct(x.r12_late)}</td></tr>`).join('');
+const pend=P.pending?`<div class="sub" style="margin-top:6px">待確認：訊號已轉為 ${tag(P.pending)}（連續 ${P.pending_weeks}/${P.confirm_weeks} 週），還不算數。</div>`:'';
+return `<div class="card" style="border-left:6px solid ${c(P.state)}"><h2>牛熊階段與延續性（顯示用，不參與交易）</h2>
+${lab('現在在哪')}
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="font-size:22px;font-weight:700;color:${c(P.state)}">${P.state}</div><div class="sub">已持續 <b>${P.weeks_in}</b> 週｜分數較8週前 <b class="${P.trend==='降'?'neg':P.trend==='升'?'pos':''}">${arrow}</b>（${P.d_score_8w==null?'—':(P.d_score_8w>0?'+':'')+num(P.d_score_8w,0)} 分）</div></div>
+${pend}
+${lab('下一步看什麼')}
+<div>${P.hint}</div>
+${P.ytd&&P.ytd.dates.length>2?`${lab(P.ytd.year+' 年各週階段')}<div class="sub" style="margin-bottom:4px">背景色＝2週確認後的階段；黑線＝費半週收盤；虛線＝分數</div><div style="height:300px"><canvas id="cPh"></canvas></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${P.order.map(k=>`<span class="sub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c(k)};opacity:.55;vertical-align:-2px"></span> ${k}</span>`).join("")}</div>`:''}
+${lab('延續性對照（8週前 → 本週）')}
+<table class="stat"><tr><th class="l">時點</th><th>分數</th><th>偏多訊號</th><th>距52週高（週收盤）</th><th>距週MA30</th><th class="l">階段（2週確認）</th></tr>${hr}</table>
+<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">各階段的歷史後續報酬（12週）與定義</summary>
+<table class="stat" style="margin-top:6px"><tr><th class="l">階段</th><th class="l">定義</th><th>週數</th><th>獨立事件</th><th>12週平均</th><th>上漲機率</th><th>10%分位</th><th>1994–2012</th><th>2013–</th></tr>${sr}</table>
+<div class="note">階段標籤每年切換約 ${num(P.flips_conf,1)} 次（未加確認為 ${num(P.flips_raw,1)} 次）。${P.note}</div></details>${(()=>{const T=P.trans;if(!T)return'';const O=P.order;const cell=(x,hl)=>x==null?'<td class="sub">—</td>':`<td style="${x>=0.4?'font-weight:700;':''}${x>0?`background:rgba(46,100,160,${Math.min(0.08+x*0.5,0.55).toFixed(2)})`:''}">${x>0?Math.round(x*100)+'%':'·'}</td>`;
+const nr=O.map(a=>{const r=T.next[a];return `<tr${a===P.state?' style="outline:2px solid #333"':''}><td class="l" style="color:${c(a)};font-weight:600">${a}</td><td>${r.n}</td>${O.map(b=>a===b?'<td class="sub">–</td>':cell(r.p[b])).join('')}<td>${r.dur_mean==null?'—':num(r.dur_mean,1)+'（'+num(r.dur_med,0)+'）'}</td></tr>`}).join('');
+const ar=h=>O.map(a=>{const r=T.ahead[h][a];return `<tr${a===P.state?' style="outline:2px solid #333"':''}><td class="l" style="color:${c(a)};font-weight:600">${a}</td><td>${r.n}</td>${O.map(b=>cell(r.p[b])).join('')}</tr>`}).join('');
+const hd=lead=>`<tr><th class="l">${lead}</th><th>樣本</th>${O.map(b=>`<th>${b}</th>`).join('')}`;
+const cur=T.next[P.state];const curTxt=cur&&cur.n?`目前「${P.state}」已 ${P.weeks_in} 週（歷史平均 ${num(cur.dur_mean,1)} 週、中位數 ${num(cur.dur_med,0)} 週）；結束時最常接：${O.filter(b=>b!==P.state&&cur.p[b]>0).sort((x,y)=>cur.p[y]-cur.p[x]).slice(0,3).map(b=>b+' '+Math.round(cur.p[b]*100)+'%').join('、')}。`:'';
+return `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">各階段之後接什麼？歷史轉換機率（${T.n_episodes} 段階段）</summary>
+<div style="margin-top:8px">${curTxt?`<div class="sub" style="margin-bottom:6px">${curTxt}</div>`:''}
+${lab('階段結束時，下一個是哪個階段（列＝目前階段；黑框＝目前所在）')}
+<div class="scroll"><table class="stat">${hd('目前階段').replace('<th>樣本</th>','<th>結束次數</th>')}<th>持續週數 平均（中位數）</th></tr>${nr}</table></div>
+${lab('固定 12 週後，所處階段的分布')}
+<div class="scroll"><table class="stat">${hd('目前階段')}</tr>${ar('12')}</table></div>
+${lab('固定 26 週後，所處階段的分布')}
+<div class="scroll"><table class="stat">${hd('目前階段')}</tr>${ar('26')}</table></div>
+<div class="note">只用 2 週確認後的階段。每個階段只有約 20～30 段，單格差一兩次就差 5～10 個百分點，請看大方向，不要當精確機率；2013 年後樣本更少（多數階段 3～10 段）。階段是依回撤／MA30／分數的規則事後定義，不是獨立預測，因此「牛-主升不直接轉熊」有一部分來自定義本身。持續週數不含尚未結束的目前階段。</div></div></details>`})()}</div>`}
+
+function shadowCard(){const SH=R.shadow;if(!SH)return '';
+const ex=r=>r.key==='bh'?'—':(r.exposure>=1?'全倉':r.exposure<=0?'空手':pct(r.exposure,0));
+const live=SH.rows.filter(r=>r.key!=='bh').map(r=>{const me=r.key==='main';return `<tr${me?' style="font-weight:700;background:#f7f1e3"':''}><td class="l">${r.name}</td><td>${ex(r)}</td><td class="l sub" style="white-space:normal">${r.why||''}</td></tr>`}).join('');
+const rows=SH.rows.map(r=>{const me=r.key==='main';return `<tr${me?' style="font-weight:700;background:#f7f1e3"':''}><td class="l">${r.name}${r.desc?`<div class="sub" style="white-space:normal;font-weight:400;max-width:420px">${r.desc}</div>`:''}</td><td class="${cls(r.cagr)}">${pct(r.cagr)}</td><td>${num(r.sharpe)}</td><td class="neg">${pct(r.mdd,0)}</td><td>${pct(r.in_mkt,0)}</td><td>${r.trades}</td><td class="${cls(r.since05)}">${pct(r.since05)}</td><td class="${cls(r.oos)}">${pct(r.oos)}</td></tr>`}).join('');
+return `<div class="card"><h2>影子策略（只追蹤，不參與實際操作）</h2><table class="stat"><tr><th class="l">策略</th><th>目前曝險</th><th class="l">原因（${SH.asof} 這週訊號）</th></tr>${live}</table>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">歷史回測對照（固定數據，需要時展開）</summary><div class="scroll" style="margin-top:8px"><table class="stat"><tr><th class="l">策略</th><th>年化</th><th>Sharpe</th><th>最大回撤</th><th>在場比例</th><th>交易次數</th><th>2005起年化</th><th>2020起年化</th></tr>${rows}</table></div><div class="note">${SH.note}（單邊成本 10bp，真 T+1 成交。）</div></details></div>`}
+function stratCard(){const S=R.strategy;if(!S)return '';
+const bt=(R.backtest.SOX||{})['10']||{};const held=S.held;
+const col=held?'var(--up)':'#5b6b7f';
+const PHC={'牛-主升':'var(--up)','牛-回檔':'var(--up2)','過渡':'var(--y)','震盪':'#9a9488','熊-築底':'#3b8fb5','熊-下跌':'var(--dn)'};const PS=R.phase&&R.phase.state;
+const PHT=PS?`<div style="margin-top:6px"><span class="tag" style="background:${PHC[PS]||'#999'};color:#fff;padding:2px 8px;border-radius:10px;font-size:12px">${PS}</span></div>`:'';
+const gap=Math.max(0,S.need_entry-S.bull_now);
+const act=held
+?`持有中（自 ${S.since} 的訊號週起）。目前偏多 <b>${S.bull_now}/${S.n_now}</b>；要等偏多降到 ≤<b>${S.exit_max}</b>（分數 &lt;${S.exit}）的那個週五收盤才出清，下一個交易日收盤執行。${S.open_ret!=null?`本段至今 <b class="${cls(S.open_ret)}">${pct(S.open_ret)}</b>（價格指數，未含成本）。`:''}`
+:`空手（自 ${S.since||'—'} 的訊號週起）。目前偏多 <b>${S.bull_now}/${S.n_now}</b>，要 ≥<b>${S.need_entry}</b>（分數 ≥${S.entry}）才進場，還差 <b>${gap}</b> 個訊號轉多。每週只看「週最後一個交易日收盤」的分數，達標則下一個交易日收盤成交，沒有固定等待期。`;
+const order=['主策略','五級階梯','月MA10趨勢','200日均線','買進持有'];
+const rows=order.filter(k=>bt[k]).map(k=>{const m=bt[k];const me=k==='主策略';return `<tr${me?' style="font-weight:700;background:#f7f1e3"':''}><td class="l">${me?`主策略（進≥${S.entry}／出&lt;${S.exit}）`:k}</td><td class="${cls(m.cagr)}">${pct(m.cagr)}</td><td>${num(m.sharpe)}</td><td class="neg">${pct(m.mdd)}</td><td>${num(m.calmar)}</td><td>${pct(m.in_mkt,0)}</td><td>${m.trades}</td></tr>`}).join('');
+const P=S.periods||{},SP=M.splits||{};
+const prow=Object.keys(P).map(k=>{const p=P[k];const f=n=>p[n]&&p[n].cagr!=null?`${pct(p[n].cagr)} ／ <span class="neg">${pct(p[n].mdd,0)}</span>`:'—';const r=SP[k]||['',''];return `<tr><td class="l">${k} ${r[0].slice(0,4)}–${r[1].slice(0,4)}</td><td>${f('主策略')}</td><td>${f('五級階梯')}</td><td>${f('買進持有')}</td></tr>`}).join('');
+const W=S.wf;
+const wfTxt=W?`<li><b>逐年 walk-forward</b>（${W.start.slice(0,4)} 起，每年只用「年初前 26 週」以前的資料，從 ${S.trials} 組裡選年化最高者再套用）：年化 <b>${pct(W.cagr)}</b>、最大回撤 ${pct(W.mdd,0)}；同期買進持有 ${pct(W.bh_cagr)}／${pct(W.bh_mdd,0)}；固定 ${S.entry}/${S.exit} 為 ${pct(W.fixed_cagr)}／${pct(W.fixed_mdd,0)}。<b>每年選到的參數跳來跳去，代表「挑最高年化」本身不穩定</b>，高原區（進 75～85、出 35～50）才相對可靠。</li>`:'';
+const G=S.grid,bh=G.bh_cagr;
+const K=R.shadow&&R.shadow.checks;const wn='<span style="color:var(--o)">⚠️</span>',ok='<span class="pos">✅</span>';let AL=[];
+if(K){const a=K.range,b=K.pull,m=K.ma30||{};const ENT=S.entry;
+ if(held&&m.hit)AL.push(`<b>MA30 出場</b>條件成立：週收盤跌破MA30（${pct(m.w30,0)}）且分數 ${num(m.score,0)} &lt;55。主策略仍持有（分數要 &lt;${S.exit} 才出場）；歷史上這條規則的報酬較差，僅供參考。`);
+ if(a.tight)AL.push(held?`<b>橫盤中</b>（26週區間寬度 ${pct(a.value,0)}，低於歷史最窄25%門檻 ${pct(a.thr,0)}）：持有中不受影響；之後若出場，再進場時「橫盤不進場」可能暫緩。`:`<b>橫盤中</b>（26週區間寬度 ${pct(a.value,0)}，低於歷史最窄25%門檻 ${pct(a.thr,0)}）：${K.score>=ENT?'分數已達進場線，但橫盤不進場，建議暫緩。':'分數若達 '+ENT+'，「橫盤不進場」會建議暫緩。'}`);
+ if(b.weak&&held)AL.push(`<b>持有中非主升</b>（距52週高點 ${pct(b.dd,0)}、週收盤距MA30 ${pct(b.w30,0)}）：「持有中非主升減碼」建議降為 <b>50%</b>，回到主升再加滿。`);
+ else if(b.weak&&K.score>=ENT)AL.push(`<b>已達進場分數，但價格結構偏弱</b>（距52週高點 ${pct(b.dd,0)}、週收盤距MA30 ${pct(b.w30,0)}）：「持有中非主升減碼」建議先以 <b>50%</b> 進場，回到主升再加滿。`);
+ const V=K.vixrev,Pb=K.probe,sg=x=>x==null?'—':(x>=0?'+':'')+num(x,2);
+ if(V&&!held&&V.s4_held)AL.push(`<b>VIX 反向分數</b>已進場：反向分數 <b>${num(V.score_rev,0)}</b>（持有中，≥${V.exit} 未出場），主策略分數只有 ${num(V.score,0)}（&lt;${S.entry} 未達進場線）。影子策略會持有、主策略仍空手；反向是看過歷史後才決定的，僅供參考。`);
+ if(V&&held&&!V.s4_held)AL.push(`<b>VIX 反向分數</b>已出場：反向分數 <b>${num(V.score_rev,0)}</b> &lt;${V.exit}，影子策略會離場；主策略分數 ${num(V.score,0)}，仍持有。僅供參考。`);
+ if(Pb&&Pb.active)AL.push(`<b>牛初探單</b>${Pb.new_this_week?'<b>本週新觸發</b>：成分股站上40週線的比例8週內回升 '+sg(Pb.d_breadth)+'（門檻 +'+num(Pb.P.thr,2)+'），':'<b>持倉中</b>：'}近26週曾深跌 ${pct(Pb.mind,0)}、目前距52週高點 ${pct(Pb.dd,0)}。${Pb.new_this_week?'建議先以':'探單部位'} <b>${pct(Pb.P.size,0)}</b> ${Pb.new_this_week?'探單（下一個交易日收盤成交）':'（進場日 '+Pb.entry_date+'、進場價 '+Math.round(Pb.entry_px).toLocaleString()+'，至今 '+(Pb.ret_since>=0?'+':'')+pct(Pb.ret_since,1)+'）'}，跌破 <b>${Math.round(Pb.stop_px).toLocaleString()}</b>（-${pct(Pb.P.stop,0)}）停損；主策略分數 ≥${S.entry} 進場時轉全倉。歷史 ${Pb.n_hist} 次探單勝率 ${pct(Pb.win_hist,0)}，但參數是看過歷史後挑的、樣本很少。`);}
+const alertBox=AL.length?`<div style="margin-top:10px;padding:8px 12px;border-left:4px solid var(--o);background:#fff7e6;border-radius:4px;font-size:13px;line-height:1.75"><div style="font-weight:700;margin-bottom:2px">附加條款提醒（五項附加條款中有項目成立；影子策略，供參考，主策略規則不變）</div>${AL.map(t=>`<div>${wn} ${t}</div>`).join('')}</div>`:'';
+const trsAll=(S.trades||[]).slice().reverse();const RT=[];let opT=null;
+trsAll.forEach(t=>{if(t.action==='進場')opT=t;else if(opT){RT.push({i:opT,o:t});opT=null}});
+const wkOf=(a,b)=>Math.max(1,Math.round((new Date(b)-new Date(a))/604800000));
+const pxf=x=>x==null?'—':Math.round(x).toLocaleString();
+const rets=RT.map(r=>r.o.ret).filter(x=>x!=null);const maxAbs=Math.max(0.2,...rets.map(Math.abs),Math.abs(S.open_ret||0));
+const barCell=v=>v==null?'—':`<div style="display:flex;align-items:center;gap:8px"><div style="width:${Math.max(3,Math.abs(v)/maxAbs*130)}px;height:14px;border-radius:3px;background:${v>=0?'var(--up)':'var(--dn)'};opacity:.75"></div><b class="${cls(v)}">${v>=0?'+':''}${pct(v,0)}</b></div>`;
+const rtRows=RT.slice().reverse().map((r,k)=>{const n=RT.length-k,r_=r.o.ret;return `<tr><td class="l"><b>第 ${n} 輪</b></td><td class="l">${r.i.fill_date} <span class="sub">買</span> → ${r.o.fill_date} <span class="sub">賣</span></td><td>${wkOf(r.i.fill_date,r.o.fill_date)} 週</td><td>${pxf(r.i.fill_px)} → ${pxf(r.o.fill_px)}</td><td class="l">${barCell(r_)}</td><td class="sub">${num(r.i.score,0)} → ${num(r.o.score,0)}</td></tr>`}).join('');
+const openRow=opT?`<tr style="background:#f7f1e3"><td class="l"><b>目前這輪</b></td><td class="l">${opT.fill_date} <span class="sub">買</span> → <b>持有中</b></td><td>${wkOf(opT.fill_date,new Date().toISOString().slice(0,10))} 週</td><td>${pxf(opT.fill_px)} → 持有中</td><td class="l">${S.open_ret==null?'—':barCell(S.open_ret)}</td><td class="sub">${num(opT.score,0)} → —</td></tr>`:'';
+const wins=rets.filter(x=>x>0).length,best=rets.length?Math.max(...rets):null,worst=rets.length?Math.min(...rets):null;
+const avgWk=RT.length?RT.reduce((a,r)=>a+wkOf(r.i.fill_date,r.o.fill_date),0)/RT.length:null;
+const stat=(t,v,sub)=>`<div style="flex:1;min-width:120px;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;text-align:center"><div class="sub">${t}</div><div style="font-size:20px;font-weight:700">${v}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
+const tradeBox=`<div class="sub" style="line-height:1.75"><b>怎麼讀</b>：先看下面的圖——<span style="background:rgba(209,69,59,.22);padding:0 6px;border-radius:3px">紅底</span>＝主策略持有的期間，白底＝空手；<b style="color:#2b2a27">灰線</b>＝一直買進持有的資金，<b style="color:var(--up)">紅線</b>＝主策略；<b style="color:#3b78c2">藍線</b>＝費半 SOX 指數、<b style="color:#8e6bbf">紫線</b>＝加權指數（這兩條是實際點位，看右側軸，加權指數從 1997 年才有資料）。大跌的地方如果是白底，代表有躲過；也可以對照加權指數，看費半進出場時台股當時在哪。表格每一列＝<b>一輪完整的「買進 → 賣出」</b>（訊號出現後隔一個交易日成交），報酬＝這一輪的價格漲跌（未含成本）。</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">${stat('完整進出',RT.length+' 輪')}${stat('賺錢的輪數',rets.length?wins+' / '+rets.length:'—',rets.length?'勝率 '+pct(wins/rets.length,0):'')}${stat('平均每輪',S.rt_mean==null?'—':(S.rt_mean>=0?'+':'')+pct(S.rt_mean,0),'中位數 '+(rets.length?(x=>{const s=[...x].sort((a,b)=>a-b);return (s[Math.floor(s.length/2)]>=0?'+':'')+pct(s[Math.floor(s.length/2)],0)})(rets):'—'))}${stat('最好／最差一輪',best==null?'—':'+'+pct(best,0)+' ／ '+pct(worst,0))}${stat('平均持有',avgWk==null?'—':Math.round(avgWk)+' 週',bt['主策略']?'在場時間 '+pct(bt['主策略'].in_mkt,0):'')}</div>
+<div style="height:300px"><canvas id="cTr"></canvas></div>
+<div class="scroll" style="margin-top:10px;max-height:420px"><table class="stat"><tr><th class="l">輪次</th><th class="l">買進成交日 → 賣出成交日</th><th>持有</th><th>成交價（費半）</th><th class="l">這一輪報酬</th><th>進→出分數</th></tr>${openRow}${rtRows}</table></div>`;
+const nb=[];for(const en of [S.entry-5,S.entry,S.entry+5])for(const ex of [S.exit-5,S.exit,S.exit+5]){const c=G.cagr[en+'|'+ex],m=G.mdd&&G.mdd[en+'|'+ex];if(c!=null)nb.push([c,m]);}
+const nbc=nb.map(x=>x[0]),nbm=nb.map(x=>x[1]).filter(x=>x!=null);
+const bhm=bt['買進持有']?bt['買進持有'].mdd:null;
+const below=nbc.filter(x=>x<bh).length;
+const med=nbc.length?[...nbc].sort((x,y)=>x-y)[Math.floor(nbc.length/2)]:null;
+const near=nbc.filter(x=>Math.abs(x-med)<=0.02).length,worstC=nbc.length?Math.min(...nbc):null;
+const mddAll=nbm.length&&bhm!=null&&nbm.every(x=>x>bhm);
+const nbTxt=nb.length>=4?`<div style="border:1px solid var(--bd);border-radius:10px;padding:10px 12px;background:#fffdf7;line-height:1.8"><b>一句話結論</b>：把門檻在 ${S.entry}／${S.exit} 附近各挪 ±5（進 ${S.entry-5}～${S.entry+5}、出 ${S.exit-5}～${S.exit+5}，共 ${nb.length} 組），有 <b>${near} 組</b>年化落在中位數 ${pct(med)} 上下 2 個百分點內${near<nb.length?`，最差一組掉到 ${pct(worstC)}`:''}；買進持有是 ${pct(bh)}，所以<b>年化${Math.abs(med-bh)<0.015?'和買進持有差不多':(med>bh?'比買進持有高':'比買進持有低')}（${med>=bh?'+':'-'}${(Math.abs(med-bh)*100).toFixed(1)} 個百分點）${med-bh<0.015?'，並沒有更高':''}</b>。真正的差別在最大回撤：${nbm.length?pct(Math.max(...nbm),0)+'～'+pct(Math.min(...nbm),0):'—'}，買進持有是 ${bhm!=null?pct(bhm,0):'—'}${mddAll?'（每一組都比較淺）':''}。<br><span class="sub">出場分數越高＝越早離場、回撤越淺，但年化會慢慢下降；${S.exit} 是兩者之間的折衷，不是什麼神奇數字。看圖時重點是「附近的柱子高度相近」（穩）還是「只有一根特別高」（靠運氣）。</span></div>`:'';
+const sliceBox=`${nbTxt}
+<div class="grid" style="margin-top:12px"><div><div style="font-weight:700;font-size:13px">① 進場固定 ${S.entry}，只改「出場分數」</div><div class="sub">柱＝年化（越高越好）；折線＝最大回撤（越靠上越淺越好）；虛線＝買進持有年化。深色柱＝目前採用。出場分數越高＝越早離場、越常空手。</div><div style="height:250px"><canvas id="cEx"></canvas></div></div>
+<div><div style="font-weight:700;font-size:13px">② 出場固定 ${S.exit}，只改「進場分數」</div><div class="sub">進場分數越高＝越挑剔、越晚進場。看柱子高度有沒有隨門檻大起大落。</div><div style="height:250px"><canvas id="cEn"></canvas></div></div></div>
+<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">進階：完整對照表（進場 × 出場，每一格＝一組門檻的回測）</summary>
+<div style="margin:8px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="sub">顯示：</span><button class="hmb on" data-m="cagr" onclick="hmShow('cagr')">年化報酬</button><button class="hmb" data-m="mdd" onclick="hmShow('mdd')">最大回撤</button><button class="hmb" data-m="diff" onclick="hmShow('diff')">比買進持有多／少（百分點）</button></div>
+<div class="sub" style="line-height:1.7">橫列＝<b>進場分數≥</b>（分數達到才買）；直欄＝<b>出場分數&lt;</b>（分數低於才賣）。紅＝比買進持有好、綠＝比買進持有差，越深差越多；<b>黑框＝目前採用</b>。只列有參考價值的範圍（進 50～95、出 25～60）；出場分數很低的組合幾乎一直持有，結果等於買進持有，不必看。</div>
+<div class="scroll" id="hmBox" style="margin-top:6px;max-height:460px"></div></details>`;
+const hmHtml=mode=>{const ENS=G.ens.filter(x=>x>=50&&x<=95),EXS=G.exs.filter(x=>x>=25&&x<=60);
+const cl=(d,sc)=>{const a=Math.min(1,Math.abs(d)/sc);return d>=0?`rgba(209,69,59,${.12+.6*a})`:`rgba(46,158,91,${.12+.6*a})`};
+const cellf=(en,ex)=>{if(ex>=en)return '<td></td>';const v=G.cagr[en+'|'+ex];if(v==null)return '<td></td>';const dm=G.mdd&&G.mdd[en+'|'+ex];const me=(en===S.entry&&ex===S.exit);
+let txt,bg;if(mode==='mdd'){if(dm==null)return '<td></td>';txt=(dm*100).toFixed(0)+'%';bg=cl(dm-(bhm==null?-.87:bhm),.3)}else if(mode==='diff'){const d=v-bh;txt=(d>=0?'+':'')+(d*100).toFixed(1);bg=cl(d,.05)}else{txt=(v*100).toFixed(1)+'%';bg=cl(v-bh,.05)}
+return `<td title="進場≥${en}、出場<${ex}：年化 ${(v*100).toFixed(1)}%${dm!=null?'、最大回撤 '+(dm*100).toFixed(0)+'%':''}" style="background:${bg};${me?'outline:3px solid #222;outline-offset:-2px;font-weight:700;':''}">${txt}</td>`};
+return `<table class="hm" style="font-size:12px"><tr><th rowspan="2" style="vertical-align:bottom">進場分數 ≥ ↓</th><th colspan="${EXS.length}" style="text-align:center">出場分數 &lt;（往右＝越晚才離場）→</th></tr><tr>${EXS.map(x=>`<th>${x}</th>`).join('')}</tr>${ENS.map(en=>`<tr><td class="l"><b>${en}</b></td>${EXS.map(ex=>cellf(en,ex)).join('')}</tr>`).join('')}</table>`};
+window.__hm=hmHtml;
+window.__SL={bh,bhm,entry:S.entry,exit:S.exit,exs:G.exs.filter(x=>x>=25&&x<=60&&x<S.entry),ens:G.ens.filter(x=>x>=60&&x<=95&&x>S.exit),cagr:G.cagr,mdd:G.mdd||{},RT:RT.map(r=>[r.i.fill_date,r.o.fill_date]),open:opT?opT.fill_date:null};
+const cm=(K&&K.ma30)||{};const wk=K?K.pull:null,rg=K?K.range:null;
+const m1=cm.hit?(held?'你目前持有：影子策略「MA30 出場」會選擇離場（主策略仍持有，要分數 &lt;'+S.exit+' 才出場）':'你目前空手，不適用；若之後進場又跌破MA30，才會提醒'):'未成立';
+const m2=K&&rg.tight?(K.score>=S.entry?'分數已達進場線，但影子策略「橫盤不進場」會暫緩':'若分數≥'+S.entry+'，「橫盤不進場」會建議暫緩'):'不是橫盤，不會擋進場';
+const m3=K&&wk.weak?(held?'你目前持有：「持有中非主升減碼」建議降為 50%':'你目前空手，不適用；若分數≥'+S.entry+' 進場，會建議先 50% 持有，回到主升再加滿'):'未達條件；持有時維持全倉';
+const V4=K&&K.vixrev,PB=K&&K.probe,sg2=x=>x==null?'—':(x>=0?'+':'')+num(x,2);
+const m4=!V4?'':(!held&&V4.s4_held?'主策略空手，但 VIX 反向分數已達進場：影子策略會進場':held&&!V4.s4_held?'主策略持有，但 VIX 反向分數已跌破出場線：影子策略會離場':'與主策略同調，沒有額外動作');
+const m5=!PB?'':(held?'你目前持有主策略（全倉），探單不適用；空手時才會啟動':PB.active?(PB.new_this_week?'本週新觸發：建議先以50%探單（下一個交易日收盤成交）':'探單持倉中（50%），跌破停損價出場；主策略分數≥'+S.entry+'轉全倉'):(PB.deep_ok&&PB.dd_ok?'深跌條件已成立，等廣度8週升幅達 +'+num(PB.P.thr,2)+' 才觸發':'還沒有深跌後的止穩跡象，不適用'));
+const condRows4=V4?`<tr><td class="l">④ VIX 反向分數<div class="sub">把「VIX低於中位數＝偏多」反向（VIX偏高＝偏多）後重算分數</div></td><td class="l">反向分數 <b>${num(V4.score_rev,0)}</b>（主策略 ${num(V4.score,0)}）；VIX 比52週中位數${V4.vix_vs_med>=0?'高':'低'} <b>${pct(Math.abs(V4.vix_vs_med),0)}</b></td><td class="l" style="white-space:nowrap">${(!held&&V4.s4_held)||(held&&!V4.s4_held)?wn+' 與主策略不同調':ok+' 同調'}<div class="sub">連續 ${V4.weeks} 週</div></td><td class="l sub" style="white-space:normal">${m4}</td></tr>`:'';
+const condRows5=PB?`<tr><td class="l">⑤ 牛初探單<div class="sub">深跌後成分股廣度快速回升，先 50% 探單，跌破進場價 ${pct(PB.P.stop,0)} 停損</div></td><td class="l">近26週最深 <b>${pct(PB.mind,0)}</b>（要 ≤${pct(PB.P.deep,0)}）<b>${PB.deep_ok?'成立':'未成立'}</b>；距52週高點 <b>${pct(PB.dd,0)}</b>（要 &lt;${pct(PB.P.dd_min,0)}）<b>${PB.dd_ok?'成立':'未成立'}</b>；廣度8週變動 <b>${sg2(PB.d_breadth)}</b>（要 ≥+${num(PB.P.thr,2)}）<b>${PB.trig_now?'成立':'未成立'}</b>；廣度現值 ${sg2(PB.breadth)}</td><td class="l" style="white-space:nowrap">${PB.active?wn+(PB.new_this_week?' 本週觸發':' 探單中'):ok+' 未觸發'}</td><td class="l sub" style="white-space:normal">${m5}</td></tr>`:'';
+const nCl=3+(V4?1:0)+(PB?1:0),nCn=['','','','三','四','五'][nCl]||nCl;
+const condTable=K?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">${AL.length?nCn+'項附加條款：各項目前數值與說明':nCn+'項附加條款：目前沒有需要特別提醒的項目（點開看各項數值與說明）'}</summary>
+<div class="scroll"><table class="stat" style="margin-top:6px"><tr><th class="l">附加條款（影子策略）</th><th class="l">目前數值</th><th class="l">狀態</th><th class="l">對你現在的意義</th></tr>
+<tr><td class="l">① MA30 出場<div class="sub">週收盤跌破30週均線，且分數&lt;55</div></td><td class="l">週收盤距MA30 <b>${pct(cm.w30,0)}</b>；分數 <b>${num(cm.score,0)}</b></td><td class="l" style="white-space:nowrap">${cm.hit?wn+' 條件成立':ok+' 未成立'}</td><td class="l sub" style="white-space:normal">${m1}</td></tr>
+<tr><td class="l">② 橫盤不進場<div class="sub">26週區間寬度落在歷史最窄 25%</div></td><td class="l">區間寬度 <b>${pct(rg.value,0)}</b>（門檻 ${pct(rg.thr,0)}、歷史中位 ${pct(rg.median,0)}）</td><td class="l" style="white-space:nowrap">${rg.tight?wn+' 橫盤中':ok+' 非橫盤'}<div class="sub">連續 ${rg.weeks} 週</div></td><td class="l sub" style="white-space:normal">${m2}</td></tr>
+<tr><td class="l">③ 持有中非主升減碼<div class="sub">距52週高點≤-10% 或 週收盤跌破MA30</div></td><td class="l">距52週高點 <b>${pct(wk.dd,0)}</b> ${wk.dd_hit?wn:ok}；距MA30 <b>${pct(wk.w30,0)}</b> ${wk.ma_hit?wn:ok}</td><td class="l" style="white-space:nowrap">${wk.weak?wn+' 已達條件':ok+' 未達條件'}<div class="sub">連續 ${wk.weeks} 週</div></td><td class="l sub" style="white-space:normal">${m3}</td></tr>${condRows4}${condRows5}</table></div>
+<div class="note">這${nCn}項只在「會影響你現在的操作」時，才會在上方跳出橘色提醒；空手而且分數遠低於進場線時，跌破均線是熊市常態，不另外提醒。④ 只在影子策略與主策略「不同調」時提醒；⑤ 只在探單觸發或持倉中時提醒。這幾項都是看過歷史後挑的影子策略（⑤ 歷史只有約 11 次探單），主策略規則不變。</div></details>`:'';
+return `<div class="card" style="border-left:6px solid ${col}"><h2>主策略：進場分數 ≥${S.entry}、出場分數 &lt;${S.exit}（二元：全倉／空手）</h2>
+<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div><div style="font-size:34px;font-weight:700;color:${col}">${held?'持有':'空手'}</div>${PHT}</div><div style="flex:1;min-width:260px;font-size:14px;line-height:1.7">${act}</div></div>
+${alertBox}${condTable}
+<div class="note" style="margin-top:8px"><b>怎麼讀：</b>這是「風險濾網」，不是報酬預測器。分數低不代表會跌（歷史上「熊」之後 12 週平均仍是正的），而是「這段波動不值得扛」；它的主要貢獻是避開 2000–02、2008 這類大崩盤，回撤明顯小於買進持有。</div>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">歷史回測對照與可信度（固定數據，需要時展開）</summary>
+<div class="scroll" style="margin-top:10px"><table><tr><th class="l">SOX 1994～ （真T+1成交、單邊10bp）</th><th>年化</th><th>Sharpe</th><th>最大回撤</th><th>Calmar</th><th>在場時間</th><th>調整次數</th></tr>${rows}</table></div>
+<div class="scroll" style="margin-top:10px"><table><tr><th class="l">分段（年化 ／ 最大回撤）</th><th>主策略</th><th>五級階梯</th><th>買進持有</th></tr>${prow}</table></div>
+<ul style="margin:10px 0 0 18px;padding:0;font-size:13px"><li>共 <b>${S.n_roundtrips}</b> 輪完整進出，單輪勝率 ${pct(S.rt_win,0)}、平均 ${pct(S.rt_mean)}（價格指數，未含成本）；Deflated Sharpe ${num(S.dsr,3)}（已計入 ${S.trials} 組網格試驗）。</li>${wfTxt}<li>各期間並非都贏買進持有：${Object.keys(P).map(k=>{const a=P[k]['主策略'],b=P[k]['買進持有'];return a&&b&&a.cagr!=null?`${k} ${a.cagr>=b.cagr?'贏':'輸'}年化 ${pct(Math.abs(a.cagr-b.cagr))}、回撤${a.mdd>b.mdd?'較淺':'較深'}`:''}).filter(x=>x).join('；')}。優勢集中在少數大崩盤。</li></ul></details>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">進出場紀錄（${RT.length} 輪完整進出${opT?'＋目前持有中':''}）</summary><div style="margin-top:8px">${tradeBox}</div></details>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">為什麼是 ${S.entry}／${S.exit}？門檻微調後，績效穩不穩</summary><div style="margin-top:8px">${sliceBox}</div></details></div>`}
+const SS=R.strategy||{entry:80,exit:45},heldNow=CU.exposure>0,actCol=heldNow?'var(--up)':'#5b6b7f';
+const PHC2={'牛-主升':'var(--up)','牛-回檔':'var(--up2)','過渡':'var(--y)','震盪':'#9a9488','熊-築底':'#3b8fb5','熊-下跌':'var(--dn)'},PS2=R.phase&&R.phase.state;
+const scoreGap=heldNow?`距出場線 <b>${num(CU.score-SS.exit,0)}</b> 分`:`距進場線還差 <b>${num(Math.max(0,SS.entry-CU.score),0)}</b> 分`;
+const STATUS=`<div class="card hero" style="margin:0"><div class="hero-top"><div class="hero-act" style="--c:${actCol}"><small>主策略</small><b>${heldNow?'持有':'空手'}</b>${PS2?`<span class="tag" style="background:${PHC2[PS2]||'#999'};color:#fff;margin-top:6px">${PS2}</span>`:''}</div>
+<div class="hero-score"><span class="score" style="color:${g.color}">${num(CU.score,0)}</span><span class="sub"> /100</span><div class="gl" style="color:${g.color}">${g.label}　<span class="stars">${'★'.repeat(g.stars)}${'☆'.repeat(5-g.stars)}</span></div></div></div>
+<div class="meter" style="--x:${SS.exit}%;--e:${SS.entry}%;--c:${g.color}"><i style="left:${Math.max(2,Math.min(98,CU.score))}%"></i></div>
+<div class="mt"><span style="left:${SS.exit}%">出場線 ${SS.exit}</span><span style="left:${SS.entry}%">進場線 ${SS.entry}</span></div>
+<div class="facts"><span>${scoreGap}</span><span>距52週高點（日收盤）<b class="neg">${pct(CU.dd52)}</b></span><span>資料日 <b>${CU.date}</b></span></div>
+<details class="note" style="margin-top:10px"><summary>分數怎麼算</summary><div style="margin-top:6px">分數＝各層核心訊號中「偏多」所佔的比例（多數決）。燈號組合：<b>${CU.pattern}</b>（價格/流動性/景氣/廣度）。${Object.entries(CU.flags||{}).map(([k,v])=>`${k==='E2_early'?'提前進場狀態(E2)':'風險狀態(E3)'}：${v?'<b>成立</b>':'未成立'}`).join('；')}${CU.dd52_high?`<br>52週高點 ${Math.round(CU.dd52_high).toLocaleString()}（${CU.dd52_high_date}），最新 ${Math.round(CU.dd52_last).toLocaleString()}（${CU.dd52_last_date}）。`:''}</div></details></div>`;
+h+=SECT('s-now','今日判讀')+FRESHH+WARNH+`<div class="top2${CONCL?'':' one'}">${STATUS}${CONCL}</div>`+CREDH;
+h+=stratCard();
+h+=phaseCard();
+h+=shadowCard();
+h+='</section>'+SECT('s-sig','訊號與歷史分布');
+h+=`<div class="card"><h2>四層燈號：各看什麼、現在各訊號的狀態</h2><div class="lgrid">${LAYERS.map(l=>layerCard(...l)).join('')}</div>
+<div class="note">燈號：該層核心訊號偏多比例 ≥67% 紅燈（偏多）、≥40% 黃燈、其餘綠燈（偏空）；配合台股「紅漲綠跌」習慣。右側標籤是該訊號歷史事件研究的結論：<b>弱反向</b>＝歷史上它偏多之後，報酬反而略低於基準（不是程式出錯）；<b>未通過</b>＝沒有統計證據。VIX 在價格層、美元在流動性層；USD/TWD 有下載但沒有建成訊號。</div></div>`;
+
+// 目前狀態歷史統計
+function statRows(st){return ['4','8','12','26'].map(k=>{const s=st&&st[k];return s?`<tr><td>${k} 週</td><td>${s.n}</td><td>${s.indep}</td><td>${pct(s.win,0)}</td><td class="${cls(s.median)}">${pct(s.median)}</td><td class="${cls(s.mean)}">${pct(s.mean)}</td><td class="${cls(s.p10)}">${pct(s.p10)}</td><td class="neg">${pct(s.dd_med)}</td><td class="${cls(s.excess)}">${pct(s.excess)}</td></tr>`:`<tr><td>${k} 週</td><td colspan="8" class="l">樣本不足</td></tr>`}).join('')}
+const th='<tr><th>期間</th><th>觀測數</th><th>獨立事件</th><th>上漲機率</th><th>中位報酬</th><th>平均</th><th>10%分位</th><th>最大回撤中位</th><th>超額(vs基準)</th></tr>';
+h+=`<div class="card"><h2>目前狀態的歷史分布</h2>
+<div class="sub" style="margin-bottom:6px">狀態 A：分數分級＝<b>${g.label}</b></div><table class="stat">${th}${statRows(CU.stats_grade)}</table>
+<div class="sub" style="margin:10px 0 6px">狀態 B：四燈號組合＝<b>${CU.pattern}</b>（價格/流動性/景氣/廣度）</div><table class="stat">${th}${statRows(CU.stats_pattern)}</table>
+<div class="note">獨立事件＝間隔 ≥ 該期間週數的觀測；每週取樣的報酬高度重疊，請以獨立事件數判斷可信度（&lt;8 者勿當真）。${SRC_NOTE}（資料日 ${CU.date}）</div></div>`;
+
+h+='</section>'+SECT('s-track','追蹤紀錄');
+const TR=R.track;
+if(TR){const sm=TR.summary||{};const hz=['4','8','12','26'];
+const rows=hz.map(k=>{const s=sm[k]||{};const few=s.n<8;return `<tr><td>${k} 週</td><td>${s.n}</td><td>${s.hit==null?'—':pct(s.hit,0)}</td><td>${s.pred==null?'—':pct(s.pred,0)}</td><td class="${cls(s.mean_ret)}">${pct(s.mean_ret)}</td><td class="l">${s.n===0?'尚無到期紀錄':few?'樣本太少，不要下結論':'可開始對照'}</td></tr>`}).join('');
+const rec=(TR.rows||[]).map(r=>`<tr><td>${r.asof}${r.provisional?' <span class="tag weak" title="該週尚未收盤，之後會被正式紀錄覆蓋，不進結算">暫定</span>':''}</td><td>${r.grade}</td><td>${num(r.score,0)}</td><td>${r.pattern}</td><td>${r.cred||'—'}</td><td>${r.pred_win12==null?'—':pct(r.pred_win12,0)}</td>${hz.map(k=>{const v=r.real[k];return v==null?`<td class="sub">待結算<br>${r.due[k]}</td>`:`<td class="${cls(v)}">${pct(v)}</td>`}).join('')}</tr>`).join('');
+h+=`<div class="card"><h2>驗證紀錄（每週存檔、事後對照的真實樣本外證據）</h2>
+<div class="sub" style="margin-bottom:8px">已存 <b>${TR.n}</b> 週正式紀錄（${TR.first||'—'} ～ ${TR.last||'—'}）${TR.n_provisional?`，另有 ${TR.n_provisional} 筆「暫定」（該週尚未收盤，不進結算）`:''}。每週只留一筆，同一週重跑會覆蓋。每次更新把當時的分數與歷史分布預測寫入 data/track/predictions.jsonl，滿 4/8/12/26 週後用實際 SOX 報酬結算。</div>
+${hz.every(q=>((sm[q]||{}).n||0)===0)?`<div class="note" style="margin:0 0 10px">尚無到期紀錄：最早的 4 週結算日是 <b>${((TR.rows||[])[0]||{due:{}}).due['4']||'—'}</b>，之後這裡才會開始對照預測與實際。</div>`:`<div class="scroll"><table><tr><th>期間</th><th>已結算筆數</th><th>實際上漲比例</th><th>當時預測上漲機率(平均)</th><th>實際平均報酬</th><th class="l">判讀</th></tr>${rows}</table></div>`}
+<div class="scroll" style="margin-top:10px"><table><tr><th>資料日</th><th>分級</th><th>分數</th><th>燈號</th><th>可信度</th><th>預測12週上漲機率</th><th>4週實際</th><th>8週實際</th><th>12週實際</th><th>26週實際</th></tr>${rec}</table></div>
+<div class="note">刻意不做歷史回補：回補的分數是事後用已知參數重算的，不算樣本外。實際上漲比例要和「當時預測上漲機率」對照，兩者長期接近才代表機率校準；筆數 &lt;8 時任何差距都可能只是運氣。</div></div>`;}
+
+// 圖表
+h+=`<div class="grid"><div class="card"><h2>策略資金曲線 vs 基準（SOX，單邊成本 10bp，對數軸）</h2><canvas id="c1"></canvas></div><div class="card"><h2>回撤</h2><canvas id="c2"></canvas></div></div>`;
+
+h+=`</section><section id="s-res" class="sec"><details class="research" id="researchBox"><summary><h2 class="sech">研究驗證</h2><span class="sub">分數有沒有判斷力、拉長歷史、績效與事件檢驗（點開）</span></summary><div class="rbody">`;
+const sgn=d=>d==null?'—':(d>0?'+':'')+pct(d);
+const cir=c=>c?`${pct(c[0])} ~ ${pct(c[1])}`:'—';
+function evalTables(E,SP){const e=E.by_h['12'],mm=e.ma10;
+const qrows=e.groups.map((g,i)=>`<tr><td>Q${i+1}${i===0?'（最低分）':i===4?'（最高分）':''}</td><td>${g.n}</td><td>${g.indep}</td><td class="${cls(g.mean)}">${pct(g.mean)}</td><td>${cir(g.ci)}</td><td class="${cls(g.median)}">${pct(g.median)}</td><td>${pct(g.win,0)}</td><td class="neg">${pct(g.p10)}</td></tr>`).join('');
+const cell=x=>x?`<td class="${cls(x.diff)}">${sgn(x.diff)}</td>`:'<td>樣本不足</td>';
+const spl=Object.keys(SP).map(k=>`<tr><td>${k}${/^\d{4}/.test(k)?'':' '+SP[k][0].slice(0,4)+'–'+SP[k][1].slice(0,4)}</td>${cell(e.splits[k])}${cell(mm.splits[k])}</tr>`).join('');
+const hrows=['4','8','12','26'].map(k=>{const x=E.by_h[k];return x?`<tr><td>${k} 週</td><td class="${cls(x.spread.diff)}">${sgn(x.spread.diff)}</td><td>${cir(x.spread.ci)}</td><td>${num(x.ic,3)}</td><td class="${cls(x.ma10.spread.diff)}">${sgn(x.ma10.spread.diff)}</td><td>${cir(x.ma10.spread.ci)}</td></tr>`:''}).join('');
+return `<h2 style="margin-top:6px">12 週報酬：分數五等分（只用過去分數分組，無前視）</h2><div class="scroll"><table><tr><th>分組</th><th>觀測</th><th>獨立事件</th><th>平均12週報酬</th><th>平均的90%CI</th><th>中位</th><th>上漲機率</th><th>10%分位</th></tr>${qrows}
+<tr><td><b>Q5 − Q1</b></td><td colspan="2"></td><td class="${cls(e.spread.diff)}"><b>${sgn(e.spread.diff)}</b></td><td>${cir(e.spread.ci)}</td><td colspan="3" class="l">單尾 p=${num(e.spread.p,3)}｜IC=${num(e.ic,3)}（90%CI ${num(e.ic_ci&&e.ic_ci[0],3)} ~ ${num(e.ic_ci&&e.ic_ci[1],3)}）｜五等分${e.monotonic?'單調':'不單調'}</td></tr></table></div>
+<h2 style="margin-top:14px">不同週期，與月MA10基準對照（高分−低分、站上−跌破 的平均報酬差）</h2><div class="scroll"><table><tr><th>預測期間</th><th>Q5−Q1</th><th>90%CI</th><th>IC</th><th>站上−跌破 月MA10</th><th>90%CI</th></tr>${hrows}</table></div>
+<h2 style="margin-top:14px">不同時期是否一致（12 週）</h2><div class="scroll"><table><tr><th>時期</th><th>Q5−Q1</th><th>站上−跌破 月MA10</th></tr>${spl}</table></div>`}
+if(R.eval&&R.eval.by_h&&R.eval.by_h['12']){const E=R.eval,e=E.by_h['12'],inc=e.incremental,mm=e.ma10;
+const nm=['跌破MA10 ‧ 低分','跌破MA10 ‧ 高分','站上MA10 ‧ 低分','站上MA10 ‧ 高分'];
+const irows=inc.groups.map((g,i)=>`<tr><td>${nm[i]}</td><td>${g.n}</td><td>${g.indep}</td><td class="${cls(g.mean)}">${pct(g.mean)}</td><td>${cir(g.ci)}</td></tr>`).join('');
+const idiff=(t,x)=>`<tr><td><b>${t}</b></td><td colspan="2"></td><td class="${cls(x.diff)}"><b>${sgn(x.diff)}</b></td><td>${cir(x.ci)}（單尾 p=${num(x.p,2)}）</td></tr>`;
+h+=`<div class="card"><h2>分數有沒有判斷力？五等分報酬 ＋ 與「月MA10」簡單基準對照</h2>
+<div class="sub" style="margin-bottom:8px">採用方案：${CU.scheme_label}｜分組起點 ${E.start}（需先累積 ${E.min_hist} 週分數）｜信賴區間：moving-block bootstrap（區塊長=預測週數）｜方向事先固定（高分應優於低分），p 為單尾</div>
+<ul style="margin:0 0 10px 18px;padding:0">${(E.verdict||[]).map(v=>`<li>${v}</li>`).join('')}</ul>
+${evalTables(E,M.splits||{})}
+<h2 style="margin-top:14px">增量檢驗：已知月MA10 站上/跌破後，分數還有沒有額外資訊？（12 週）</h2><div class="scroll"><table><tr><th>分組（高分＝分數百分位 ≥ 50%）</th><th>觀測</th><th>獨立事件</th><th>平均12週報酬</th><th>90%CI</th></tr>${irows}${idiff('跌破MA10 時：高分 − 低分',inc.off)}${idiff('站上MA10 時：高分 − 低分',inc.on)}</table></div>
+<div class="note">分數與月MA10 方向一致的週數比例 ${pct(inc.agree,0)}，兩者排名相關 ${num(inc.rank_corr,2)}：重疊越高，分數越難提供 MA10 以外的資訊。獨立事件數少（&lt;20）的格子，信賴區間很寬，不要過度解讀。這是「同一份歷史」上的檢驗：訊號清單與門檻是看過這段歷史後定的，仍有選擇偏誤；真正的樣本外要看上方驗證紀錄。</div></div>`;}
+if(R.long&&R.long.eval&&R.long.eval.by_h&&R.long.eval.by_h['12']){const L=R.long,LM=L.meta;
+h+=`<div class="card"><h2>拉長歷史：${LM.asset}（${LM.first} ～ ${LM.last}）簡化版分數檢驗</h2>
+${LM.short_history?'<div class="banner b-yel">目前只有 1993 年起的資料，不算拉長。確認能連 Yahoo 後執行 python long_history.py --refresh。</div>':''}
+<div class="sub" style="margin-bottom:8px">${LM.note}（${LM.signals.length} 個訊號：${LM.signals.join('、')}；分數起點 ${LM.score_start}）</div>
+<ul style="margin:0 0 10px 18px;padding:0">${(L.eval.verdict||[]).map(v=>`<li>${v}</li>`).join('')}</ul>
+${evalTables(L.eval,L.splits||{})}
+<div class="note">1971～1994 是 ^SOX 沒有資料的時期，原模型設計時沒用它調過參數，可當輔助的樣本外證據；但資產是那斯達克（非半導體），且人類對那段歷史有常識，不是完全乾淨。</div></div>`;}
+
+// 績效表
+if(M.simple)h+=`<div style="margin:4px 0 14px"><button id="tg" style="padding:8px 16px;border:1px solid var(--bd);border-radius:8px;background:#fff;cursor:pointer;font-size:14px" onclick="const d=document.getElementById('detail');const o=d.style.display==='none';d.style.display=o?'block':'none';this.textContent=o?'收合驗證細節':'展開驗證細節（績效、事件研究、參數熱力圖…）'">展開驗證細節（績效、事件研究、參數熱力圖…）</button></div><div id="detail" style="display:none">`;
+function perfTable(tn,cb){const t=R.backtest[tn]&&R.backtest[tn][cb];if(!t)return '';return `<h2 style="margin-top:12px">${tn}｜單邊成本 ${cb}bp</h2><div class="scroll"><table><tr><th>策略</th><th>CAGR</th><th>波動</th><th>Sharpe</th><th>Sortino</th><th>最大回撤</th><th>Calmar</th><th>持有時間</th><th>調整次數</th><th>持倉段數</th><th>單段勝率</th><th>盈虧比</th><th>單段期望值</th></tr>${Object.entries(t).map(([k,m])=>m?`<tr><td>${k}</td><td class="${cls(m.cagr)}">${pct(m.cagr)}</td><td>${pct(m.vol)}</td><td>${num(m.sharpe)}</td><td>${num(m.sortino)}</td><td class="neg">${pct(m.mdd)}</td><td>${num(m.calmar)}</td><td>${pct(m.in_mkt,0)}</td><td>${m.trades}</td><td>${m.ep_n}</td><td>${pct(m.ep_win,0)}</td><td>${num(m.pf)}</td><td class="${cls(m.expectancy)}">${pct(m.expectancy)}</td></tr>`:'').join('')}</table></div>`}
+h+=`<div class="card"><h2>策略層績效（需擊敗基準才算有價值；Sharpe 以無風險利率 0 計）</h2>${Object.keys(R.backtest).map(tn=>perfTable(tn,'10')).join('')}${perfTable('SOX','30')}
+<div class="note">勝率≠期望值：請同時看「單段勝率」與「單段期望值/盈虧比」。次標的（SMH、2330.TW）沿用 SOX 產生的分數，起點為各標的可得日。</div></div>`;
+
+// 槓桿
+h+=`<div class="card"><h2>槓桿測試（SOX 模擬 2 倍日報酬，扣年化費用損耗）</h2><div class="scroll"><table><tr><th>方案</th><th>CAGR</th><th>波動</th><th>Sharpe</th><th>最大回撤</th><th>持有時間</th><th>總報酬</th></tr>${Object.entries(R.leverage).map(([k,m])=>m?`<tr><td>${k}</td><td class="${cls(m.cagr)}">${pct(m.cagr)}</td><td>${pct(m.vol)}</td><td>${num(m.sharpe)}</td><td class="neg">${pct(m.mdd)}</td><td>${pct(m.in_mkt,0)}</td><td>${pct(m.total,0)}</td></tr>`:'').join('')}</table></div></div>`;
+
+// 分數方案比較
+h+=`<div class="card"><h2>三種權重方案（外加擬合版）比較與校準</h2><div class="scroll"><table><tr><th>方案</th><th>IC(12週) 全期</th><th>IS</th><th>VAL</th><th>OOS</th><th>分級單調</th><th>CAGR</th><th>Sharpe</th><th>最大回撤</th><th>Deflated Sharpe</th></tr>${Object.entries(R.schemes).map(([k,s])=>`<tr><td>${s.label}${k===M.scheme?' <b>(採用)</b>':''}</td><td>${num(s.ic.ALL,3)}</td><td>${num(s.ic.IS,3)}</td><td>${num(s.ic.VAL,3)}</td><td>${num(s.ic.OOS,3)}</td><td>${s.monotonic?'是':'否'}</td><td>${pct(s.perf&&s.perf.cagr)}</td><td>${num(s.perf&&s.perf.sharpe)}</td><td>${pct(s.perf&&s.perf.mdd)}</td><td>${num(s.dsr,2)}</td></tr>`).join('')}</table></div>
+<div class="note">採用規則（事先固定）：預設等權重 z-score；僅當驗證期(VAL) IC 領先預設逾 0.05 才改用其他方案。IC＝分數與其後12週報酬的 Spearman 相關。擬合權重若未顯著優於簡單版本，應採用簡單版本。</div>
+<h2 style="margin-top:14px">校準檢查（採用方案：分數分級 → 其後12週報酬）</h2><div class="scroll"><table><tr><th>分級</th><th>觀測數</th><th>獨立事件</th><th>平均12週報酬</th><th>上漲機率</th></tr>${R.schemes[M.scheme].calib.map(c=>`<tr><td>${c.grade}</td><td>${c.n}</td><td>${c.indep}</td><td class="${cls(c.mean12)}">${pct(c.mean12)}</td><td>${pct(c.win12,0)}</td></tr>`).join('')}</table></div></div>`;
+
+// 訊號清單
+const sg=R.signals.slice().sort((a,b)=>(a.layer+a.name).localeCompare(b.layer+b.name));
+h+=`<div class="card"><h2>單一訊號與條件式組合：事件研究（預先登記，如實呈現）</h2>
+<div class="note" style="margin:0 0 8px">基準＝同期間所有週的無條件報酬。顯著性：moving-block bootstrap（區塊長=12週），p_adj＝p × 總試驗數(${M.trials}) 的 Bonferroni 校正；「通過」＝p_adj&lt;0.10 且 IS/VAL/OOS 超額報酬同號。</div>
+<div class="scroll" style="max-height:640px"><table><tr><th>代碼/訊號</th><th>層</th><th>目前</th><th>資料日</th><th>觀測</th><th>獨立</th><th>12週勝率</th><th>基準勝率</th><th>12週平均</th><th>超額</th><th>90%CI</th><th>p</th><th>p_adj</th><th>IS</th><th>VAL</th><th>OOS</th><th>結論</th></tr>
+${sg.map(s=>{const h12=s.h['12'];const sp=s.splits||{};const st=s.state==null?'—':s.state?'<span class="pos">●多</span>':'<span class="neg">●空</span>';return `<tr><td class="l"><b>${s.name}</b><br><span class="sub">${s.label}</span>${s.flag?`<br><span class="neg" style="font-size:11px">⚠ ${s.flag}</span>`:''}</td><td>${s.layer}</td><td>${st}</td><td>${s.asof||'—'}${s.stale_days>10&&s.layer!=='C'?' ⚠':''}</td><td>${s.n_obs}</td><td>${s.n_indep}</td><td>${pct(h12.win,0)}</td><td>${pct(h12.base_win,0)}</td><td class="${cls(h12.mean)}">${pct(h12.mean)}</td><td class="${cls(s.excess12)}">${pct(s.excess12)}</td><td>${s.ci12?pct(s.ci12[0])+' ~ '+pct(s.ci12[1]):'—'}</td><td>${num(s.p,3)}</td><td>${num(s.p_adj,3)}</td><td class="${cls(sp.IS)}">${pct(sp.IS)}</td><td class="${cls(sp.VAL)}">${pct(sp.VAL)}</td><td class="${cls(sp.OOS)}">${pct(sp.OOS)}</td><td>${vtag(s.verdict)}</td></tr>`}).join('')}</table></div>
+<div class="note">4/8/26週的完整分布（勝率、中位、標準差、10/90分位、最差、最大回撤中位）都在 results.json 的 signals[].h 內。月資料以實際公布日（或估計公布日）生效；官方修正值未做 real-time vintage，這是已知限制。</div></div>`;
+
+// 參數高原
+function gridTable(title,G){return `<div><h2>${title}（12週超額報酬，亮綠框＝高原）</h2><table class="hm"><tr><th>MA期數</th>${G.cells.map(c=>`<th>${c.n}</th>`).join('')}</tr><tr><td class="l">12週超額</td>${G.cells.map(c=>`<td style="background:${heat(c.ex12)};${c.plateau?'outline:2px solid #2e9e5b;outline-offset:-2px':''}">${pct(c.ex12)}</td>`).join('')}</tr><tr><td class="l">26週超額</td>${G.cells.map(c=>`<td style="background:${heat(c.ex26)}">${pct(c.ex26)}</td>`).join('')}</tr><tr><td class="l">12週勝率</td>${G.cells.map(c=>`<td>${pct(c.win12,0)}</td>`).join('')}</tr></table></div>`}
+h+=`<div class="card"><h2>參數穩定性（MA 期數網格）</h2>${gridTable('月線',R.grid.monthly)}<div style="height:12px"></div>${gridTable('週線',R.grid.weekly)}<div class="note">要找連續一片同向的「高原」，不要挑單點最高值。</div></div>`;
+
+// 事件檢驗
+h+=`<div class="card"><h2>歷史事件檢驗（區間為近似，請用資料校正）</h2><div class="scroll"><table><tr><th>事件</th><th>區間</th><th>SOX 報酬</th><th>SOX 最大回撤</th><th>期初分數</th><th>期間最低分</th><th>期末分數</th><th>主策略報酬</th><th>買進持有</th></tr>${R.events.map(e=>`<tr><td>${e.name}</td><td>${e.start}~${e.end}</td><td class="${cls(e.sox_ret)}">${pct(e.sox_ret)}</td><td class="neg">${pct(e.sox_mdd)}</td><td>${num(e.score_start,0)}</td><td>${num(e.score_min,0)}</td><td>${num(e.score_end,0)}</td><td class="${cls(e.strat_ret)}">${pct(e.strat_ret)}</td><td class="${cls(e.bh_ret)}">${pct(e.bh_ret)}</td></tr>`).join('')}</table></div></div>`;
+
+// 資料盤點
+h+=`<div class="card"><h2>資料新鮮度與品質</h2><div class="scroll"><table><tr><th>序列</th><th>來源</th><th>起始</th><th>最新</th><th>距今(天)</th><th>上限</th><th>狀態</th><th>筆數</th><th>品質旗標</th></tr>${R.inventory.map(d=>`<tr><td>${d.key}</td><td class="l">${d.source}</td><td>${d.first}</td><td>${d.last}</td><td class="${d.stale?'neg':''}">${d.stale_days??'—'}</td><td>${d.limit??'—'}</td><td class="${d.stale?'neg':'pos'}">${d.stale?'過期':'正常'}</td><td>${d.n}</td><td class="l">${(d.flags||[]).join('；')||'—'}</td></tr>`).join('')}</table></div></div>`;
+
+if(M.simple)h+='</div>';
+h+='</div></details></section>'+SECT('s-limit','模型限制');
+h+=`<div class="card"><ul style="margin:0 0 0 18px"><li>本模型為研究工具，不構成投資建議；歷史勝率不保證未來。</li><li><b>主策略的進出場門檻（進 80／出 45）是看完 1994～2026 歷史、從 ${M.strategy_trials||0} 組網格中選出的，不是樣本外</b>；逐年 walk-forward 顯示參數並不穩定。它的價值是「降低最大回撤、避開大崩盤」，不是更準的預測；要以實際追蹤紀錄為準。</li><li>半導體約 30 年只有 5～6 個完整循環，樣本很小；每週取樣的多週報酬高度重疊，有效樣本遠少於觀測數（請看「獨立事件」）。</li><li>結構性變化（AI 資本支出、地緣政治、出口管制）可能使歷史關係失效。</li><li>廣度訊號使用「現有成分股」，存在存活者偏誤；官方經濟數據未使用 real-time vintage。</li><li>庫存、稼動率、CapEx、記憶體合約價、設備訂單原始數據無免費歷史序列，未入回測。</li><li>回測不含極端滑價、稅費與實際成交限制；現金報酬以 0 計；SOX 為價格指數、不可直接交易。</li><li>已試驗 ${M.trials} 組訊號/參數/方案，單一亮眼結果須以多重檢定後的 p_adj 與 Deflated Sharpe 看待。</li></ul></div>`;
+h+='</section>';$('#app').innerHTML=h;
+(function(){const rb=document.getElementById('researchBox');const op=()=>{if(rb&&location.hash==='#s-res')rb.open=true};addEventListener('hashchange',op);op();const ls=[...document.querySelectorAll('.nav a')];ls.forEach(a=>a.addEventListener('click',()=>{if(rb&&a.getAttribute('href')==='#s-res')rb.open=true}));if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)ls.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-15% 0px -75% 0px'});document.querySelectorAll('section.sec').forEach(x=>io.observe(x))}})();
+
+(function(){const P=R.phase;if(!P||!P.ytd||P.ytd.dates.length<3||!document.getElementById('cPh'))return;
+const Y=P.ytd,CO={'牛-主升':'#d1453b','牛-回檔':'#e8847b','過渡':'#e0b73a','震盪':'#9a9488','熊-築底':'#3b8fb5','熊-下跌':'#2e9e5b'};
+const bands={id:'phaseBands',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x}}=ch;const n=Y.dates.length;ctx.save();
+for(let i=0;i<n;i++){const x0=i===0?a.left:(x.getPixelForValue(i-1)+x.getPixelForValue(i))/2,x1=i===n-1?a.right:(x.getPixelForValue(i)+x.getPixelForValue(i+1))/2;
+ctx.fillStyle=(CO[Y.state[i]]||'#ccc')+'4d';ctx.fillRect(x0,a.top,x1-x0,a.bottom-a.top)}ctx.restore()}};
+NC(document.getElementById('cPh'),{type:'line',plugins:[bands],data:{labels:Y.dates,datasets:[
+{label:'費半週收盤',data:Y.close,borderColor:'#222',borderWidth:2,pointRadius:0,yAxisID:'y',tension:0},
+{label:'分數',data:Y.score,borderColor:'#3b78c2',borderWidth:1.5,borderDash:[5,4],pointRadius:0,yAxisID:'y1',tension:0}]},
+options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+plugins:{legend:{position:'bottom'},tooltip:{callbacks:{afterBody:it=>{const i=it[0].dataIndex;return '階段：'+Y.state[i]+(Y.raw_state[i]!==Y.state[i]?'（當週原始：'+Y.raw_state[i]+'）':'')}}}},
+scales:{x:{ticks:{maxTicksLimit:9,callback(v){return String(this.getLabelForValue(v)).slice(5)}}},y:{position:'left',title:{display:true,text:'費半'}},y1:{position:'right',min:0,max:100,grid:{drawOnChartArea:false},title:{display:true,text:'分數'}}}}})})();
+
+// 進出場圖＋門檻切片圖
+(function(){const SL=window.__SL;if(!SL||!document.getElementById('cTr'))return;
+if(window.__hm){window.hmShow=m=>{document.getElementById('hmBox').innerHTML=window.__hm(m);document.querySelectorAll('.hmb').forEach(b=>b.classList.toggle('on',b.dataset.m===m))};hmShow('cagr');}
+const D=R.curves.dates,E=R.curves.eq,IX=R.curves.idx||{},IXC={'費半 SOX':'#3b78c2','加權指數':'#8e6bbf'},idx=d=>{let lo=0,hi=D.length-1;while(lo<hi){const m=(lo+hi)>>1;if(D[m]<d)lo=m+1;else hi=m}return lo};
+const segs=SL.RT.map(x=>[idx(x[0]),idx(x[1])]);if(SL.open)segs.push([idx(SL.open),D.length-1]);
+const bands={id:'hold',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x}}=ch;ctx.save();ctx.fillStyle='rgba(209,69,59,.18)';segs.forEach(([i0,i1])=>{const x0=x.getPixelForValue(i0),x1=x.getPixelForValue(i1);ctx.fillRect(x0,a.top,Math.max(1.5,x1-x0),a.bottom-a.top)});ctx.restore()}};
+NC(document.getElementById('cTr'),{type:'line',plugins:[bands],data:{labels:D,datasets:[{label:'買進持有（資金，左軸）',data:E['買進持有'],borderColor:'#8a8478',borderWidth:1.4,pointRadius:0,tension:0,yAxisID:'y'},{label:'主策略（資金，左軸）',data:E['主策略'],borderColor:'#d1453b',borderWidth:2.2,pointRadius:0,tension:0,yAxisID:'y'},...Object.keys(IX).map(k=>({label:k+'（點位，右軸）',data:IX[k],borderColor:IXC[k]||'#555',borderWidth:1.3,pointRadius:0,tension:0,spanGaps:false,yAxisID:'y1'}))]},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.parsed.y==null?null:c.dataset.label+'：'+(c.dataset.yAxisID==='y1'?Math.round(c.parsed.y).toLocaleString()+' 點':c.parsed.y.toFixed(1)+' 倍')}}},scales:{x:{ticks:{maxTicksLimit:10}},y:{type:'logarithmic',position:'left',title:{display:true,text:'資金（起點=1，對數軸）'}},y1:{type:'logarithmic',position:'right',grid:{drawOnChartArea:false},title:{display:true,text:'指數點位（對數軸）'},ticks:{callback:v=>[100,200,500,1000,2000,5000,10000,20000,50000].includes(v)?v.toLocaleString():''}}}}});
+const mk=(id,xs,keyf,chosen,lab)=>{if(!document.getElementById(id)||!xs.length)return;NC(document.getElementById(id),{data:{labels:xs.map(x=>lab+x),datasets:[{type:'bar',label:'年化',data:xs.map(x=>SL.cagr[keyf(x)]),backgroundColor:xs.map(x=>x===chosen?'#2b2a27':'#f0b3ad'),yAxisID:'y',order:2},{type:'line',label:'最大回撤',data:xs.map(x=>SL.mdd[keyf(x)]),borderColor:'#2e9e5b',backgroundColor:'#2e9e5b',borderWidth:1.6,pointRadius:3,yAxisID:'y1',order:1},{type:'line',label:'買進持有年化',data:xs.map(()=>SL.bh),borderColor:'#8a8478',borderDash:[5,4],borderWidth:1.2,pointRadius:0,yAxisID:'y',order:0}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12}},tooltip:{callbacks:{label:c=>c.dataset.label+'：'+(c.parsed.y*100).toFixed(1)+'%'}}},scales:{y:{position:'left',min:0,ticks:{callback:v=>(v*100).toFixed(0)+'%'},title:{display:true,text:'年化'}},y1:{position:'right',min:-1,max:0,grid:{drawOnChartArea:false},ticks:{callback:v=>(v*100).toFixed(0)+'%'},title:{display:true,text:'最大回撤'}}}}})};
+mk('cEx',SL.exs,x=>SL.entry+'|'+x,SL.exit,'出<');mk('cEn',SL.ens,x=>x+'|'+SL.exit,SL.entry,'進≥');})();
+
+// 圖表
+const D=R.curves.dates,col={'主策略':'#d1453b','五級階梯':'#a58bd0','買進持有':'#8a8478','月MA10趨勢':'#e68a3c','200日均線':'#3b78c2'};
+const mk=(id,key,log)=>NC($(id),{type:'line',data:{labels:D,datasets:Object.keys(R.curves[key]).map(k=>({label:k,data:R.curves[key][k],borderColor:col[k],borderWidth:k==='主策略'?2.4:1.2,pointRadius:0,tension:0}))},options:{animation:false,interaction:{mode:'index',intersect:false},scales:{x:{ticks:{maxTicksLimit:8,callback(v){return String(this.getLabelForValue(v)).slice(0,4)}}},y:log?{type:'logarithmic',ticks:{callback:v=>[1,3,10,30,100,300,1000].includes(v)?v+'×':''}}:{ticks:{callback:v=>(v*100).toFixed(0)+'%'}}},plugins:{legend:{position:'bottom'}}}});
+mk('#c1','eq',true);mk('#c2','dd',false);
+</script></body></html>
