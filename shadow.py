@@ -16,9 +16,11 @@ DEFS = {
     "S3": ("持有中非主升減碼", "進出場同主策略；持有中若距52週高點回撤≥10%或週收盤跌破MA30，曝險降為50%，回到主升再加滿"),
     "S4": ("VIX 反向分數", "進出場同主策略(80/45)；但『VIX 低於52週中位數』改成反向（VIX 偏高＝偏多）後重算分數。反向是看到原訊號『弱反向』後才決定的，僅作樣本外追蹤"),
     "S5": ("牛初探單", "進出場同主策略；另外：空手時，若近26週曾自52週高點深跌≥30%、目前仍低於高點≥15%，且成分股站上40週線的比例8週內回升≥0.35，先以50%探單；跌破探單進場價12%停損，主策略進場(分數≥80)後轉全倉。這組參數是看過歷史後挑的（11 次探單），僅作樣本外追蹤"),
+    "S6": ("築底探單", "進出場同主策略；另外：空手時，若近26週最深跌幅≤-45%、連續4週沒再創26週新低（26週低點發生在4週以前，以週收盤計）、且價格離26週低點不超過15%，先以50%探單；跌破探單進場價20%停損（停損當週不再進場）；主策略進場(分數≥80)後轉全倉。這組參數是看過歷史後挑的（歷史只有6次探單，全在1996～2009年，2013年後從未觸發；留一熊市檢驗顯示可信的改善約只有表面的一半），僅作樣本外追蹤"),
 }
 
 PROBE = dict(lag=8, thr=0.35, deep=-0.30, dd_min=-0.15, stop=0.12, size=0.5)
+BOTTOM = dict(deep=-0.45, lowage=4, prem=0.15, stop=0.20, size=0.5)   # 築底探單（S6）：三個進場條件 + 20% 停損，50% 探單
 
 
 def _cagr(n):
@@ -50,6 +52,39 @@ def _probe(cs, dd, e_main, breadth, P=PROBE):
     state = dict(active=bool(inp), entry_date=str(ent.date()) if inp else None, entry_px=float(ep) if inp else None,
                  new_this_week=bool(inp and ent == cs.index[-1]), trig_now=bool(trig.iloc[-1]),
                  deep_ok=bool(deep_ok.iloc[-1]), dd_ok=bool(dd_ok.iloc[-1]), mind=float(mind.iloc[-1]) if pd.notna(mind.iloc[-1]) else None)
+    return pd.Series(out, index=cs.index), log, state
+
+
+def _bottom(cs, dd, e_main, P=BOTTOM):
+    """築底探單（S6）：回傳 (曝險序列, 逐筆紀錄, 目前狀態)。只用當週已知資料；主策略持有時一律 1.0。
+    進場＝主策略空手 + 近26週最深跌幅≤deep + 連續lowage週沒再創26週新低 + 價格離26週低點≤prem；停損後當週不再進場。"""
+    mind = dd.rolling(26).min()
+    lowage = cs.rolling(26).apply(lambda x: int(np.argmin(x[::-1])), raw=True)   # 26週低點在幾週前（0＝本週剛創新低）
+    prem = cs / cs.rolling(26).min() - 1
+    deep_ok = (mind <= P["deep"]).fillna(False)
+    age_ok = (lowage >= P["lowage"]).fillna(False)
+    prem_ok = (prem <= P["prem"]).fillna(False)
+    trig = (e_main < 1) & deep_ok & age_ok & prem_ok
+    out, log, inp, ep, ent, cd = [], [], False, None, None, -1
+    for i, t in enumerate(cs.index):
+        px = float(cs.iloc[i])
+        if e_main.iloc[i] >= 1:
+            if inp:
+                log.append(dict(entry=str(ent.date()), exit=str(t.date()), ret=px / ep - 1, why="轉主策略"))
+            inp = False
+            out.append(1.0)
+            continue
+        if inp and px <= ep * (1 - P["stop"]):
+            log.append(dict(entry=str(ent.date()), exit=str(t.date()), ret=px / ep - 1, why="停損"))
+            inp, cd = False, i
+        if (not inp) and trig.iloc[i] and i > cd:
+            inp, ep, ent = True, px, t
+        out.append(P["size"] if inp else 0.0)
+    f = lambda v: float(v) if pd.notna(v) else None
+    state = dict(active=bool(inp), entry_date=str(ent.date()) if inp else None, entry_px=float(ep) if inp else None,
+                 new_this_week=bool(inp and ent == cs.index[-1]), trig_now=bool(trig.iloc[-1]),
+                 deep_ok=bool(deep_ok.iloc[-1]), age_ok=bool(age_ok.iloc[-1]), prem_ok=bool(prem_ok.iloc[-1]),
+                 mind=f(mind.iloc[-1]), lowage=(int(lowage.iloc[-1]) if pd.notna(lowage.iloc[-1]) else None), prem=f(prem.iloc[-1]))
     return pd.Series(out, index=cs.index), log, state
 
 
@@ -99,6 +134,8 @@ def compute(score, raw, sox, wd, e_main, t0):
     if "D1_breadth" in raw.columns:
         s5, pr_log, pr_state = _probe(cs, dd, e_main, raw["D1_breadth"])
         exps["S5"] = s5
+    s6, bt_log, bt_state = _bottom(cs, dd, e_main)
+    exps["S6"] = s6
 
     # ---- 目前狀態說明（原因）與條件檢查 ----
     sc = float(score.iloc[-1]); ddn = float(dd.iloc[-1]); wn = float(w30.iloc[-1]); tg = bool(tight.iloc[-1])
@@ -140,6 +177,16 @@ def compute(score, raw, sox, wd, e_main, t0):
             if not pr_state["dd_ok"]: miss.append("距52週高點未低於-15%")
             if not pr_state["trig_now"]: miss.append(f"廣度8週升幅 {((b_now-b_old) if b_old is not None else float('nan')):+.2f}（要≥+{PROBE['thr']:.2f}）")
             why["S5"] = "空手，探單未觸發：" + "；".join(miss) if miss else "空手"
+    if base.iloc[-1]:
+        why["S6"] = "持有中（同主策略，築底探單只在空手時啟動）"
+    elif bt_state["active"]:
+        why["S6"] = f"探單中（50%）：{bt_state['entry_date']} 進場、進場價 {bt_state['entry_px']:,.0f}，跌破 {bt_state['entry_px']*(1-BOTTOM['stop']):,.0f} 停損；主策略分數≥{ENT:.0f} 後轉全倉"
+    else:
+        miss = []
+        if not bt_state["deep_ok"]: miss.append(f"近26週最深 {bt_state['mind']*100:.0f}%（要 ≤{BOTTOM['deep']*100:.0f}%）" if bt_state["mind"] is not None else "近26週最深跌幅資料不足")
+        if not bt_state["age_ok"]: miss.append(f"止跌 {bt_state['lowage']} 週（要連續 ≥{BOTTOM['lowage']} 週沒再創26週新低）" if bt_state["lowage"] is not None else "止跌週數資料不足")
+        if not bt_state["prem_ok"]: miss.append(f"離26週低點 +{bt_state['prem']*100:.0f}%（要 ≤+{BOTTOM['prem']*100:.0f}%）" if bt_state["prem"] is not None else "離26週低點資料不足")
+        why["S6"] = "空手，築底探單未觸發：" + "；".join(miss) if miss else "空手"
     def run_len(b):
         v = b.values; k = 0
         for x in v[::-1]:
@@ -163,6 +210,12 @@ def compute(score, raw, sox, wd, e_main, t0):
                                last_px=float(cs.iloc[-1]), ret_since=(float(cs.iloc[-1] / pr_state["entry_px"] - 1) if pr_state["active"] else None),
                                n_hist=len(rets), win_hist=(float(np.mean([r > 0 for r in rets])) if rets else None),
                                mean_hist=(float(np.mean(rets)) if rets else None), **pr_state)
+    bt_rets = [x["ret"] for x in bt_log]
+    checks["bottom"] = dict(P=BOTTOM, held_main=bool(base.iloc[-1]), dd=ddn, last_px=float(cs.iloc[-1]),
+                            stop_px=(bt_state["entry_px"] * (1 - BOTTOM["stop"]) if bt_state["active"] else None),
+                            ret_since=(float(cs.iloc[-1] / bt_state["entry_px"] - 1) if bt_state["active"] else None),
+                            n_hist=len(bt_rets), win_hist=(float(np.mean([r > 0 for r in bt_rets])) if bt_rets else None),
+                            mean_hist=(float(np.mean(bt_rets)) if bt_rets else None), **bt_state)
     if s4 is not None:
         a7 = float(raw["A7_vix"].iloc[-1])
         checks["vixrev"] = dict(score_rev=float(s4.iloc[-1]), score=sc, vix_vs_med=(1 / (1 + a7) - 1) if a7 > -0.99 else None, a7=a7,
