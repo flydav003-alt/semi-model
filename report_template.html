@@ -141,6 +141,74 @@ body.has-mini .mini{transform:none}body.has-mini .nav{top:var(--mini)}
 .rb::after{max-width:230px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* ══ V1.12 視覺精修層：只動樣式與台股執行的橫條，不動策略、數字、規則。整段刪掉即回到 V1.11 ══ */
+:root{--bg:#F5F1E8;--card:#FFFDF9;--bd:#E4DCC9;--line:#EEE8D8;--ink:#1D2530;--tx:#222831;--mu:#6F6A5E;
+--sh1:0 1px 1px rgba(29,37,48,.04),0 2px 6px -2px rgba(29,37,48,.06);
+--sh2:0 1px 2px rgba(29,37,48,.05),0 14px 32px -14px rgba(29,37,48,.20)}
+::selection{background:var(--ink);color:#fff}
+.scroll{scrollbar-width:thin;scrollbar-color:#cfc6b0 transparent}
+/* 頁首：深色全幅，標題與導覽合成一條 */
+.mast,.nav{clip-path:inset(0 -100vmax)}
+.mast{background:var(--ink);box-shadow:0 0 0 100vmax var(--ink);margin:0 -18px;padding:20px 18px 12px;color:#E8E4D8;align-items:center}
+h1{font-size:21px;font-weight:750;letter-spacing:.03em;color:#fff}
+h1 .ver{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.22);color:#C4CEDB;font-weight:650}
+.chips{color:#9FAABA}.chips b{color:#fff}.chips .fok{color:#8ED6AE}
+.meta summary,.meta .sub{color:#9FAABA}
+.nav{background:var(--ink);box-shadow:0 0 0 100vmax var(--ink);border-bottom:1px solid rgba(255,255,255,.08);margin:0 -18px 8px;padding:7px 18px}
+.nav a{color:#A9B4C3;padding:4px 14px;transition:color .15s,background .15s}.nav a:hover{color:#fff}
+.nav a.on{background:#F5F1E8;color:var(--ink);font-weight:650}
+.mini{background:rgba(29,37,48,.97)}
+/* 章節標題：加一條漸隱細線，標出章節邊界 */
+section.sec{padding-top:18px}
+.sech{display:flex;align-items:center;gap:14px;font-size:18px;font-weight:800;margin:6px 0 12px}
+.sech::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--bd),transparent)}
+.research>summary .sech{display:inline}.research>summary .sech::after{display:none}
+/* 卡片：主卡（決策、台股執行）浮起，其餘貼平，靠陰影而非邊框分層 */
+.card{background:var(--card);border-color:var(--bd);border-radius:14px;box-shadow:var(--sh1)}
+.card.dec,.card.tw{border-color:#DCD3BD;box-shadow:var(--sh2)}
+.card.dec{border-radius:20px}.card.tw{border-radius:18px}
+.lay{background:#FFFDF8;border-radius:12px}
+/* 決策卡：左右欄加一條細分隔、大字更有份量 */
+.sbar{height:14px;border-radius:8px;box-shadow:inset 0 1px 2px rgba(29,37,48,.14)}
+.sbar .mk{width:24px;height:24px;margin:-12px 0 0 -12px;border-width:4px;box-shadow:0 0 0 1px rgba(29,37,48,.16),0 3px 8px rgba(29,37,48,.26)}
+.next{background:#F7F0DE;border-radius:14px}
+.alertbox{background:#FFF8E8;border-color:#EFDDB2;border-radius:14px}
+/* 摺疊列：變成有分隔線與滑過底色的列，而不是散落的粗體字 */
+.card>details{border-top:1px solid var(--line);margin-top:2px}.dec>details{border-top:0;margin-top:0}
+.card>details>summary{padding:11px 8px;margin:0 -8px;border-radius:9px;transition:background .15s}
+.card>details>summary:hover{background:#F8F2E3}
+.card>details[open]>summary{background:#F8F2E3}
+/* 表格：表頭更輕、列更鬆 */
+table{font-size:13px}th{font-size:11.5px;letter-spacing:.03em;border-bottom:1px solid var(--bd);background:transparent}
+th,td{padding:9px 10px}
+tbody tr:hover td,table tr:hover td{background:#FAF5E7}
+/* 台股執行：橫條改成有標示的資金配置條（0% 時不再像一條壞掉的空條） */
+.tw-bar{position:relative;height:24px;border-radius:12px;background:#E9E1CD;box-shadow:inset 0 1px 2px rgba(29,37,48,.12)}
+.tw-bar>i{border-radius:12px 0 0 12px}.tw-bar>i[style*="100%"]{border-radius:12px}
+.tw-bar .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;letter-spacing:.03em;color:#6A6350}
+.tw-bar .t.w{color:#fff}
+.tw-c{background:#FFFDF8;border-radius:14px}
+.tw-act{border-radius:18px}
+/* 小標籤 */
+.pill,.tag,.cr{letter-spacing:.01em}
+@media(max-width:700px){
+.mast{margin:0 -12px;padding:16px 12px 10px}.nav{margin:0 -12px 6px;padding:7px 12px}
+h1{font-size:19px}
+.card{border-radius:14px}.card.dec{border-radius:18px}
+}
+@media(min-width:701px){
+.dec-body{gap:14px 0}
+.dec-body>div:first-child{padding-right:38px}
+.dec-body>div:last-child{padding-left:38px;border-left:1px solid var(--line)}
+.state{font-size:50px}.scr .sn{font-size:68px}
+}
+@media print{
+.nav,.mini{display:none!important}
+.mast{background:none;box-shadow:none;clip-path:none;color:#000;margin:0;padding:0 0 8px}h1,.chips b{color:#000}.chips,.meta summary{color:#555}
+.card{box-shadow:none;break-inside:avoid}
+body{background:#fff}
+}
 </style></head><body><div id="mini" class="mini" aria-hidden="true"></div><main id="app"></main>
 <script>
 const R = /*__DATA__*/null;
@@ -398,7 +466,7 @@ function twBody(){const m=twModel(),p=m.p,cash=1-p,ex=execDate(),K0=KIND[kindOf(
  :`<div class="tw-c stop sp"><span class="tw-k">停損價</span><span class="sub">目前沒有探單部位，沒有停損價；主策略靠分數 &lt;${SS.exit} 出場。</span></div>`;
  return `<div class="tw-head"><span class="eyebrow" style="--c:#1f3f66">台股執行</span><h2>下週一收盤要做什麼</h2></div>
 <div class="tw-g"><div class="tw-act" style="--kc:${K0.c}"><div class="ex">執行日 <b>${FMTD(ex)}（週一）收盤</b></div><div><span class="tw-k">動作</span><div class="kind"><span class="ic">${K0.i}</span><span class="kt">${K0.t}</span></div></div><div class="ad">${m.act}</div></div>
-<div class="tw-r"><div class="tw-bar sp" aria-hidden="true"><i style="width:${p*100}%;background:#1f3f66"></i></div>
+<div class="tw-r"><div class="tw-bar sp" role="img" aria-label="資金配置：00631L ${pct(p,0)}、現金 ${pct(cash,0)}"><i style="width:${p*100}%;background:#1f3f66"></i>${p<=0?'<span class="t">全數現金・不持有 00631L</span>':(cash<=0?'<span class="t w">滿倉 00631L</span>':'')}</div>
 <div class="tw-c"><span class="nm"><i style="background:#1f3f66"></i>正2 00631L</span><span class="v">${pct(p,0)}</span><span class="s">2 倍・有效曝險 ${pct(p*2,0)}</span></div><div class="tw-c"><span class="nm"><i style="background:#E8E1CF"></i>現金</span><span class="v">${pct(cash,0)}</span><span class="s">占總資金</span></div>${stopHtml}</div></div>
 ${prov?`<div class="tw-warn">⚠ 資料日 ${CU.date} 不是週五：週訊號以週五收盤為準，價格更新到週五、重新產生報告後，上面的動作才算正式指令。</div>`:''}`}
 const TWP=`<div class="card tw" id="twPanel"><div id="twBody">${twBody()}</div></div>`;
