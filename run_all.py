@@ -371,7 +371,7 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
                 long_res = None
     ev = EV.evaluate(score, raw, fwd)        # 分數五等分 + MA10 基準對照 + 增量檢驗
     res = dict(
-        meta=dict(fresh=dict(items=fresh_items, fallback=fallback, price_last=str(data.raw_prices["SOX"].index[-1].date())), generated_iso=datetime.now(timezone.utc).isoformat(), max_age_days=C.REPORT_MAX_AGE_DAYS, generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), synthetic=data.synthetic, stale=False,
+        meta=dict(version=C.VERSION, fresh=dict(items=fresh_items, fallback=fallback, price_last=str(data.raw_prices["SOX"].index[-1].date())), generated_iso=datetime.now(timezone.utc).isoformat(), max_age_days=C.REPORT_MAX_AGE_DAYS, generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), synthetic=data.synthetic, stale=False,
                   error=None, scheme=best, trials=n_trials, strategy_trials=strategy["trials"], warnings=warnings, n_weeks=int(len(wd)),
                   first_week=str(wd[0].date()), last_week=str(wd[-1].date()), splits=C.SPLITS),
         current=cur, signals=sig_rows, schemes=sch_out, backtest=bt, leverage=lev, curves=cd, grid=grid, events=evs,
