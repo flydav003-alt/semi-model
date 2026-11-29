@@ -15,6 +15,7 @@ import evaluate as EV
 import phase as PH
 import health as HL
 import shadow as SH
+import weekcheck as WC
 from data_layer import load_all
 from signals import build_signals
 
@@ -108,6 +109,18 @@ def build_strategy(score, raw, core, sox, e_main, e_lad, t0, t_cur):
 
 
 def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None):
+    # ---- 最新一週是否收完：沒收完（進行中）或資料缺漏，就把最新一週整個拿掉，判讀以「最後一個完整週」為準 ----
+    sox_full = data.daily["SOX"].dropna()
+    wk_info = dict(WC.last_week_status(sox_full.index[-1]), cutoff_applied=False, partial=None)
+    if C.DROP_INCOMPLETE_WEEK and not data.synthetic and not wk_info["complete"]:
+        cut, st_ = WC.complete_cutoff(sox_full.index)
+        wk_info = dict(st_, cutoff_applied=True)
+        wk_info["partial"] = dict(date=str(sox_full.index[-1].date()), close=float(sox_full.iloc[-1]),
+                                  ret=float(sox_full.iloc[-1] / sox_full.loc[:cut].iloc[-1] - 1), base_date=str(cut.date()))
+        data.daily = data.daily.loc[:cut]
+        data.raw_prices = {k: v.loc[:cut] for k, v in data.raw_prices.items()}
+        data.warnings.append("最新一週未納入判讀：" + wk_info["reason"] + f"；以 {cut.date()} 收盤的完整週為準")
+    wk_info["price_last_real"] = str(sox_full.index[-1].date())
     D = data.daily
     sox = D["SOX"].dropna()
     S = build_signals(data)
@@ -371,7 +384,7 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
                 long_res = None
     ev = EV.evaluate(score, raw, fwd)        # 分數五等分 + MA10 基準對照 + 增量檢驗
     res = dict(
-        meta=dict(version=C.VERSION, fresh=dict(items=fresh_items, warn=warn_items, summary=health_sum, fallback=fallback, price_last=str(data.raw_prices["SOX"].index[-1].date())), generated_iso=datetime.now(timezone.utc).isoformat(), max_age_days=C.REPORT_MAX_AGE_DAYS, generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), synthetic=data.synthetic, stale=False,
+        meta=dict(version=C.VERSION, fresh=dict(items=fresh_items, warn=warn_items, summary=health_sum, fallback=fallback, price_last=wk_info["price_last_real"], week=wk_info), generated_iso=datetime.now(timezone.utc).isoformat(), max_age_days=C.REPORT_MAX_AGE_DAYS, generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), synthetic=data.synthetic, stale=False,
                   error=None, scheme=best, trials=n_trials, strategy_trials=strategy["trials"], warnings=warnings, n_weeks=int(len(wd)),
                   first_week=str(wd[0].date()), last_week=str(wd[-1].date()), splits=C.SPLITS),
         current=cur, signals=sig_rows, schemes=sch_out, backtest=bt, leverage=lev, curves=cd, grid=grid, events=evs,
@@ -423,6 +436,10 @@ def main():
     print("輸出:", out / "index.html")
     if res["meta"].get("stale"):
         sys.exit(2)          # 讓 BAT 知道「報告已產生但內容是舊的」
+    wk_ = (res["meta"].get("fresh") or {}).get("week") or {}
+    if wk_.get("status") == "gap":
+        print("⚠ 價格資料缺漏：" + wk_.get("reason", ""))
+        sys.exit(3)          # 報告已產生（以最後完整週為準），但該收的那一週資料沒抓到：讓 Actions 顯示失敗、寄通知
 
 
 if __name__ == "__main__":

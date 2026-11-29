@@ -144,6 +144,7 @@ def compute(score, raw, core, sox, wd, e_main, fwd, w30=None, twii=None):
         tw = twii.dropna().reindex(pd.DatetimeIndex(wi), method="ffill")
     wk = dict(dates=[str(d.date()) for d in wi], close=[_f(cs.get(d)) for d in wi],
               score=[_f(score.get(d)) for d in wi], state=[conf.get(d) for d in wi], raw_state=[raw_st.get(d) for d in wi],
+              pos=[(int(e_main.get(d) > 0) if pd.notna(e_main.get(d)) else 0) for d in wi],      # 主策略持有（1）／空手（0）：訊號日當週，實際成交為 T+1
               twii=([None if pd.isna(v) else round(float(v), 2) for v in tw.tolist()] if tw is not None else None))
     return dict(
         wk=wk,

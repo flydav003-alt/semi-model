@@ -22,7 +22,7 @@ class Data:
 
 
 # ---------- 抓取 ----------
-def fetch_yahoo(tk: str, start: str = "1993-01-01") -> pd.Series:
+def _yahoo_once(tk: str, start: str) -> pd.Series:
     import yfinance as yf
     df = yf.download(tk, start=start, auto_adjust=True, progress=False)
     if isinstance(df.columns, pd.MultiIndex):
@@ -30,6 +30,51 @@ def fetch_yahoo(tk: str, start: str = "1993-01-01") -> pd.Series:
     s = df["Close"].dropna()
     s.index = pd.to_datetime(s.index).tz_localize(None)
     return s.astype(float)
+
+
+def _yahoo_recent(tk: str) -> pd.Series:
+    """備援：改用 Ticker.history 抓最近 3 個月（download 偶爾漏掉最新一天）。"""
+    import yfinance as yf
+    df = yf.Ticker(tk).history(period="3mo", auto_adjust=True)
+    s = df["Close"].dropna()
+    s.index = pd.to_datetime(s.index).tz_localize(None).normalize()
+    return s.astype(float)
+
+
+def _behind(s: pd.Series) -> int:
+    import health as HL
+    return HL.bdays_behind(s.index[-1], HL.expected_last(pd.Timestamp.today()))
+
+
+def fetch_yahoo(tk: str, start: str = "1993-01-01", tries: int = 3) -> pd.Series:
+    import os
+    if os.environ.get("SEMI_NO_RETRY") == "1":      # 離線測試用：不重試、不備援
+        return _yahoo_once(tk, start)
+    """抓價格；最新一筆若落後預期最新日，重試並改用備援來源補最新幾天，仍落後就照實回傳（由健康度與週檢查標示）。"""
+    tol = 2 if tk.endswith((".TW", ".TWO")) or tk == "^TWII" else 1
+    best, last_err = None, None
+    for i in range(tries):
+        try:
+            s = _yahoo_once(tk, start)
+            if best is None or s.index[-1] > best.index[-1]:
+                best = s
+            if _behind(best) <= tol:
+                break
+        except Exception as e:  # noqa
+            last_err = e
+        if i < tries - 1:
+            time.sleep(3 * (i + 1))
+    if best is not None and _behind(best) > tol:
+        try:
+            rec = _yahoo_recent(tk)
+            new = rec[rec.index > best.index[-1]]
+            if len(new):
+                best = pd.concat([best, new]).sort_index()
+        except Exception as e:  # noqa
+            last_err = last_err or e
+    if best is None:
+        raise last_err or RuntimeError(f"{tk} 抓取失敗")
+    return best
 
 
 def fetch_fred(sid: str) -> pd.Series:

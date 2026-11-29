@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "data" / "cache"
 MANUAL = ROOT / "data" / "manual"
-VERSION = "V1.13"             # 報告標題旁的版號；改版時只改這裡
+VERSION = "V1.14"             # 報告標題旁的版號；改版時只改這裡
 OUT = ROOT / "docs"
 TRACK = ROOT / "data" / "track"      # 每週驗證紀錄（預測存檔），要提交進 git 才不會遺失
 
@@ -126,3 +126,6 @@ EVENTS = [("2000–2002 科技泡沫", "2000-03-01", "2002-10-31"),
 # 取「分數分級」與「四燈號組合」兩個狀態在 12 週的獨立事件數，取較小者。
 CRED_OK = 20     # >= 此值：參考
 CRED_WEAK = 8    # >= 此值：勉強；低於：不要當真
+
+# 最新一週沒收完（週五美股收盤前）或價格缺漏時，是否整週不納入判讀（建議 True；週五收盤後跑時結果與以往完全相同）
+DROP_INCOMPLETE_WEEK = True

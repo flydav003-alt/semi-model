@@ -240,14 +240,16 @@ const TPE=iso=>{try{return new Date(iso).toLocaleString('zh-TW',{timeZone:'Asia/
 const genIso=M.stale?(M.last_ok_iso||M.generated_iso):M.generated_iso;
 const SECT=(id,t)=>`<section id="${id}" class="sec"><h2 class="sech">${t}</h2>`;
 const NW=(((M.fresh||{}).warn||[]).length)+(((M.fresh||{}).items||[]).length);
-const FOK=!M.stale&&!(((M.fresh||{}).warn||[]).length)&&!((M.fresh||{}).items||[]).length&&!((M.fresh||{}).fallback||[]).length&&!(M.generated_iso&&Math.floor((Date.now()-new Date(M.generated_iso).getTime())/864e5)>(M.max_age_days||8));
-h+=`<header class="mast"><h1>半導體牛熊預判模型<span class="ver">${VER}</span></h1><div class="chips"><span>價格資料截至 <b>${(M.fresh||{}).price_last||'—'}</b></span><span>${M.stale?'最後成功更新':'更新於'} <b>${(genIso&&TPE(genIso))||(M.generated+' UTC')}</b></span>${FOK?'<span class="fok">✓ 資料新鮮</span>':(NW?`<a class="fwarn" href="#s-data">資料需注意（${NW} 項）</a>`:'')}<details class="meta"><summary>報告說明</summary><div class="sub">${M.stale?'最後成功更新':'產生時間'} ${M.stale?(M.last_ok_generated||M.generated):M.generated}｜價格資料截至 ${(M.fresh||{}).price_last||'—'}｜資料週數 ${M.n_weeks}（${M.first_week} ～ ${M.last_week}）｜分數方案：${CU.scheme_label}｜總試驗數 ${M.trials}（訊號/方案）＋${M.strategy_trials||0}（進出場網格）｜僅用日／週／月資料</div></details></div></header><nav class="nav" aria-label="章節"><a href="#s-now">今日判讀</a><a href="#s-sig">訊號</a><a href="#s-track">追蹤紀錄</a><a href="#s-data">資料</a><a href="#s-res">研究驗證</a><a href="#s-limit">限制</a></nav>`;
+const WKI=(M.fresh||{}).week||{};const FOK=!M.stale&&!WKI.cutoff_applied&&!(((M.fresh||{}).warn||[]).length)&&!((M.fresh||{}).items||[]).length&&!((M.fresh||{}).fallback||[]).length&&!(M.generated_iso&&Math.floor((Date.now()-new Date(M.generated_iso).getTime())/864e5)>(M.max_age_days||8));
+h+=`<header class="mast"><h1>半導體牛熊預判模型<span class="ver">${VER}</span></h1><div class="chips"><span>價格資料截至 <b>${(M.fresh||{}).price_last||'—'}</b></span>${WKI.cutoff_applied?`<span>判讀依據 <b>${(M.last_week||'')}</b> 收盤週</span><a class="fwarn" href="#s-now">${WKI.status==='gap'?'本週資料缺漏':'本週未收完'}</a>`:''}<span>${M.stale?'最後成功更新':'更新於'} <b>${(genIso&&TPE(genIso))||(M.generated+' UTC')}</b></span>${FOK?'<span class="fok">✓ 資料新鮮</span>':(NW?`<a class="fwarn" href="#s-data">資料需注意（${NW} 項）</a>`:'')}<details class="meta"><summary>報告說明</summary><div class="sub">${M.stale?'最後成功更新':'產生時間'} ${M.stale?(M.last_ok_generated||M.generated):M.generated}｜價格資料截至 ${(M.fresh||{}).price_last||'—'}｜資料週數 ${M.n_weeks}（${M.first_week} ～ ${M.last_week}）｜分數方案：${CU.scheme_label}｜總試驗數 ${M.trials}（訊號/方案）＋${M.strategy_trials||0}（進出場網格）｜僅用日／週／月資料</div></details></div></header><nav class="nav" aria-label="章節"><a href="#s-now">今日判讀</a><a href="#s-sig">訊號</a><a href="#s-track">追蹤紀錄</a><a href="#s-data">資料</a><a href="#s-res">研究驗證</a><a href="#s-limit">限制</a></nav>`;
 const CR=CU.cred;
 
 if(M.synthetic)h+=`<div class="banner b-red">⚠ 合成資料模式：以下所有數字都是程式測試用的假資料，沒有任何市場意義，請勿據此操作。</div>`;
 const ago=iso=>{if(!iso)return '時間不明';const ms=Date.now()-new Date(iso).getTime();const hh=ms/36e5;return hh<1?'不到 1 小時':hh<48?Math.round(hh)+' 小時':Math.floor(hh/24)+' 天'};
 if(M.stale)h+=`<div class="banner b-red">⚠ 本次更新失敗（${M.failed_at||'時間未記錄'}）${(M.failed_count||0)>1?`，已連續失敗 ${M.failed_count} 次`:''}。目前顯示的是 <b>${M.last_ok_generated||M.generated}</b> 成功更新的結果（價格資料截至 ${M.last_ok_price_last||(M.fresh||{}).price_last||'—'}，距今約 ${ago(M.last_ok_iso||M.generated_iso)}），<b>數字已過期，請勿當作最新狀態</b>。<div class="sub" style="margin-top:4px;font-weight:400">錯誤：${M.error}</div></div>`;
 let FRESHH='';{const F=M.fresh||{items:[],fallback:[]};const ageD=M.generated_iso?Math.floor((Date.now()-new Date(M.generated_iso).getTime())/864e5):0;
+{const W=(M.fresh||{}).week;if(W&&W.cutoff_applied){const P_=W.partial,rt=P_&&P_.ret!=null?`（${P_.date} 收 ${Math.round(P_.close).toLocaleString()}，較 ${P_.base_date} ${P_.ret>=0?'+':''}${(P_.ret*100).toFixed(1)}%）`:'';
+FRESHH+=W.status==='gap'?`<div class="banner b-red">⚠ 價格資料缺漏：${W.reason}。<b>本報告以 ${W.cutoff||M.last_week} 收盤的完整週為準</b>，最新一週不納入判讀${rt}；請檢查資料抓取，補齊後重跑。</div>`:`<div class="banner b-yel">本週還沒收完：${W.reason}。<b>以下分數、燈號、進出場一律以 ${W.cutoff||M.last_week} 收盤的完整週為準</b>${rt}，週五收盤後的正式判讀才算數。</div>`}}
 if(!M.stale&&M.generated_iso&&ageD>(M.max_age_days||8))FRESHH+=`<div class="banner b-red">⚠ 這份報告是 ${ageD} 天前產生的（${M.generated}），超過 ${M.max_age_days||8} 天沒更新，自動更新可能失敗，以下數字已過期。</div>`;
 if((F.warn||[]).length){const w=F.warn,sx=w.find(x=>x.key==='SOX'),ex=((F.summary||{}).expected)||w[0].expected;FRESHH+=`<div class="banner b-yel">⚠ ${sx?`費半 SOX 最新資料是 <b>${sx.last}</b>，預期應到 <b>${ex}</b>（落後 ${sx.behind} 個交易日），下面的分數與動作用的是舊價格。`:`有資料落後預期最新日 <b>${ex}</b>。`}共 ${w.length} 項資料落後，<a href="#s-data">看明細</a>。</div>`}
 if(F.items.length)FRESHH+=`<div class="banner b-red">⚠ 資料過期：${F.items.map(x=>`<b>${x.key}</b> 最後資料 ${x.last}（落後 ${x.days} 天，上限 ${x.limit} 天）`).join('；')}。這些序列的訊號可能不是最新狀態。</div>`;
@@ -282,7 +284,7 @@ ${lab('現在在哪')}
 ${pend}
 ${lab('下一步看什麼')}
 <div>${P.hint}</div>
-${(P.wk&&P.wk.dates.length>2)||(P.ytd&&P.ytd.dates.length>2)?`${lab('各週階段')}<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><span id="phRng" style="display:inline-flex;gap:4px">${['6M','1Y','2Y','全部'].map(k=>`<button type="button" data-r="${k}" style="border:1px solid var(--bd,#d9d3c4);background:#fff;border-radius:12px;padding:2px 10px;font-size:12px;cursor:pointer">${k}</button>`).join('')}</span><span class="sub">背景色＝2週確認後的階段；黑線＝費半週收盤；虛線＝分數；橘線＝加權指數（點圖例顯示，起點與費半對齊）</span></div><div style="height:300px"><canvas id="cPh"></canvas></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${P.order.map(k=>`<span class="sub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c(k)};opacity:.55;vertical-align:-2px"></span> ${k}</span>`).join("")}</div>`:''}
+${(P.wk&&P.wk.dates.length>2)||(P.ytd&&P.ytd.dates.length>2)?`${lab('各週階段')}<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><span id="phRng" style="display:inline-flex;gap:4px">${['6M','1Y','2Y','全部'].map(k=>`<button type="button" data-r="${k}" style="border:1px solid var(--bd,#d9d3c4);background:#fff;border-radius:12px;padding:2px 10px;font-size:12px;cursor:pointer">${k}</button>`).join('')}</span><span class="sub">背景色＝2週確認後的階段；黑線＝費半週收盤；虛線＝分數；橘線＝加權指數（點圖例顯示，起點與費半對齊）；▲進場／▽出場＝主策略訊號週（下一個交易日成交），頂端黑條＝持有期間</span></div><div style="height:300px"><canvas id="cPh"></canvas></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${P.order.map(k=>`<span class="sub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c(k)};opacity:.55;vertical-align:-2px"></span> ${k}</span>`).join("")}</div>`:''}
 ${lab('延續性對照（8週前 → 本週）')}
 <table class="stat"><tr><th class="l">時點</th><th>分數</th><th>偏多訊號</th><th>距52週高（週收盤）</th><th>距週MA30</th><th class="l">階段（2週確認）</th></tr>${hr}</table>
 <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">各階段的歷史後續報酬（12週）與定義</summary>
@@ -639,15 +641,25 @@ const twRebased=()=>{if(!HAS_TW)return [];const T=win(Y.twii),C=win(Y.close);con
 const bands={id:'phaseBands',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x}}=ch;const st=win(Y.state),n=st.length;if(!n)return;ctx.save();
 for(let i=0;i<n;i++){const x0=i===0?a.left:(x.getPixelForValue(i-1)+x.getPixelForValue(i))/2,x1=i===n-1?a.right:(x.getPixelForValue(i)+x.getPixelForValue(i+1))/2;
 ctx.fillStyle=(CO[st[i]]||'#ccc')+'4d';ctx.fillRect(x0,a.top,x1-x0,a.bottom-a.top)}ctx.restore()}};
+const POS=Y.pos||null;
+const trade={id:'phTrade',afterDatasetsDraw(ch){if(!POS)return;const {ctx,chartArea:a,scales:{x,y}}=ch,p=win(POS),cl=win(Y.close),n=p.length;if(!n)return;ctx.save();
+// 持有期間：圖框頂端一條黑色粗線
+ctx.fillStyle='#222';let i=0;while(i<n){if(p[i]){let j=i;while(j+1<n&&p[j+1])j++;const x0=i===0?a.left:(x.getPixelForValue(i-1)+x.getPixelForValue(i))/2,x1=j===n-1?a.right:(x.getPixelForValue(j)+x.getPixelForValue(j+1))/2;ctx.fillRect(x0,a.top,x1-x0,5);i=j+1}else i++}
+// 進出場標記（只標視窗內的轉換；視窗第一週若已持有，不標進場）
+ctx.font='700 11px '+Chart.defaults.font.family;ctx.textAlign='center';
+for(let k=1;k<n;k++){if(p[k]===p[k-1]||cl[k]==null)continue;const px=x.getPixelForValue(k),py=y.getPixelForValue(cl[k]);
+ if(p[k]){ctx.fillStyle='#222';ctx.beginPath();ctx.moveTo(px,py-4);ctx.lineTo(px-7,py+9);ctx.lineTo(px+7,py+9);ctx.closePath();ctx.fill();ctx.fillStyle='#222';ctx.textBaseline='top';ctx.fillText('進',px,py+11)}
+ else{ctx.fillStyle='#fff';ctx.strokeStyle='#222';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,py+4);ctx.lineTo(px-7,py-9);ctx.lineTo(px+7,py-9);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#222';ctx.textBaseline='bottom';ctx.fillText('出',px,py-11)}}
+ctx.restore()}};
 const ds=[
 {label:'費半週收盤',data:win(Y.close),borderColor:'#222',borderWidth:2,pointRadius:0,yAxisID:'y',tension:0},
 {label:'分數',data:win(Y.score),borderColor:'#3b78c2',borderWidth:1.5,borderDash:[5,4],pointRadius:0,yAxisID:'y1',tension:0}];
 if(HAS_TW)ds.push({label:'加權指數（換算，同費半起點）',data:twRebased(),borderColor:'#e68a3c',borderWidth:1.2,pointRadius:0,yAxisID:'y',tension:0,spanGaps:false,hidden:true});
-const ch=NC(document.getElementById('cPh'),{type:'line',plugins:[bands],data:{labels:win(Y.dates),datasets:ds},
+const ch=NC(document.getElementById('cPh'),{type:'line',plugins:[bands,trade],data:{labels:win(Y.dates),datasets:ds},
 options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
 plugins:{legend:{position:'bottom'},tooltip:{callbacks:{
 label:c=>{const i=c.dataIndex+s0;if(c.datasetIndex===2){const v=Y.twii[i];return v==null?null:'加權指數：'+Math.round(v).toLocaleString()+' 點'}if(c.parsed.y==null)return null;return c.dataset.label+'：'+(c.datasetIndex===0?Math.round(c.parsed.y).toLocaleString():Math.round(c.parsed.y))},
-afterBody:it=>{const i=it[0].dataIndex+s0;return '階段：'+Y.state[i]+(Y.raw_state[i]!==Y.state[i]?'（當週原始：'+Y.raw_state[i]+'）':'')}}}},
+afterBody:it=>{const i=it[0].dataIndex+s0;let m='';if(POS){m='\n主策略：'+(POS[i]?'持有':'空手');if(i>0&&POS[i]!==POS[i-1])m+=POS[i]?'（本週訊號：進場）':'（本週訊號：出場）'}return '階段：'+Y.state[i]+(Y.raw_state[i]!==Y.state[i]?'（當週原始：'+Y.raw_state[i]+'）':'')+m}}}},
 scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:9,callback(v){const d=String(this.getLabelForValue(v));return (rng==='2Y'||rng==='全部')?d.slice(0,7):d.slice(5)}}},y:{position:'left',title:{display:true,text:'費半'}},y1:{position:'right',min:0,max:100,grid:{drawOnChartArea:false},title:{display:true,text:'分數'}}}}});
 if(!ch)return;
 const setR=k=>{rng=k;s0=Math.max(0,N-WK[k]);ch.data.labels=win(Y.dates);ch.data.datasets[0].data=win(Y.close);ch.data.datasets[1].data=win(Y.score);if(HAS_TW)ch.data.datasets[2].data=twRebased();
