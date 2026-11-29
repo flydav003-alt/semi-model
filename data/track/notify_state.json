@@ -1,0 +1,16 @@
+{
+ "week": "2026-11-27",
+ "held": false,
+ "phase": "熊-下跌",
+ "near": false,
+ "score": 22.22222222222222,
+ "bull": 4,
+ "n": 18,
+ "entry": 80,
+ "exit": 45,
+ "need_entry": 15,
+ "exit_max": 8,
+ "since": "2026-10-16",
+ "data_issue": null,
+ "data_reason": null
+}
