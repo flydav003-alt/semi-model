@@ -13,12 +13,21 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
-      - name: 重新計算（失敗時 run_all.py 會保留上次結果並標示過期）
+      - name: 重新計算（失敗時 run_all.py 會保留上次結果並標示過期；價格缺漏時結束碼為 3）
         id: calc
-        continue-on-error: true
+        continue-on-error: true      # 失敗也要往下 commit：讓網頁顯示「更新失敗、最後成功時間」，而不是悄悄停在舊頁面
         run: python run_all.py --refresh --simple
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+      - name: Email 通知（進出場／階段轉換／資料異常才寄；沒變化就安靜）
+        id: notify
+        continue-on-error: true      # 寄信失敗不影響更新；狀態沒寫入，下次會再試
+        run: python notify.py
+        env:
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          REPORT_URL: ${{ vars.REPORT_URL }}
       - name: 提交結果
         run: |
           git config user.name "github-actions"
@@ -26,8 +35,8 @@ jobs:
           git add docs data/cache data/track
           git diff --cached --quiet || git commit -m "weekly update $(date -u +%F) (${{ steps.calc.outcome }})"
           git push
-      - name: 更新失敗時讓這次執行顯示為失敗
-        if: steps.calc.outcome == 'failure'
+      - name: 更新或通知失敗時讓這次執行顯示為失敗（GitHub 會寄通知信）
+        if: steps.calc.outcome == 'failure' || steps.notify.outcome == 'failure'
         run: |
-          echo "::error::run_all.py 更新失敗，網頁已改為『更新失敗、沿用上次結果』的提示"
+          echo "::error::更新失敗（calc=${{ steps.calc.outcome }}）或寄信失敗（notify=${{ steps.notify.outcome }}）；網頁已改為『更新失敗、沿用上次結果』或以最後完整週為準"
           exit 1
