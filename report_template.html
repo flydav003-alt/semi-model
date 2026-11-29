@@ -192,10 +192,19 @@ tbody tr:hover td,table tr:hover td{background:#FAF5E7}
 .tw-act{border-radius:18px}
 /* 小標籤 */
 .pill,.tag,.cr{letter-spacing:.01em}
+
+.chips .fwarn{color:#F2C46D;font-weight:650;text-decoration:none;border-bottom:1px dotted rgba(242,196,109,.7)}
+.hsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:10px}
+.hmsg{background:#FDF6DF;border:1px solid #ECD9A0;color:#6f5300;border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.7;margin:0 0 10px}
+.hmsg code{background:rgba(0,0,0,.06);border-radius:5px;padding:0 5px;font-size:12.5px}
+#s-data td,#s-data th{padding-top:7px;padding-bottom:7px}tr.hg td{background:#F7F1E2;color:var(--mu);font-size:12px;font-weight:700;letter-spacing:.04em;padding:6px 10px}
+td.nw{white-space:nowrap}table td.hlab{white-space:nowrap}td.hlab small{display:block;color:var(--mu);font-size:11px;font-weight:400}
+.banner a{color:inherit;font-weight:700}
 @media(max-width:700px){
 .mast{margin:0 -12px;padding:16px 12px 10px}.nav{margin:0 -12px 6px;padding:7px 12px}
 h1{font-size:19px}
 .card{border-radius:14px}.card.dec{border-radius:18px}
+#s-data td.hlab{white-space:normal;min-width:118px}#s-data td.nw{white-space:normal;min-width:104px}#s-data td.nw .tag{white-space:nowrap}#s-data td.nw .sub{display:block;white-space:nowrap}#s-data td,#s-data th{padding-left:6px;padding-right:6px}
 }
 @media(min-width:701px){
 .dec-body{gap:14px 0}
@@ -230,8 +239,9 @@ const M=R.meta,CU=R.current;let h='';const VER=M.version||'V1.11';document.title
 const TPE=iso=>{try{return new Date(iso).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'（台北）'}catch(e){return ''}};
 const genIso=M.stale?(M.last_ok_iso||M.generated_iso):M.generated_iso;
 const SECT=(id,t)=>`<section id="${id}" class="sec"><h2 class="sech">${t}</h2>`;
-const FOK=!M.stale&&!((M.fresh||{}).items||[]).length&&!((M.fresh||{}).fallback||[]).length&&!(M.generated_iso&&Math.floor((Date.now()-new Date(M.generated_iso).getTime())/864e5)>(M.max_age_days||8));
-h+=`<header class="mast"><h1>半導體牛熊預判模型<span class="ver">${VER}</span></h1><div class="chips"><span>價格資料截至 <b>${(M.fresh||{}).price_last||'—'}</b></span><span>${M.stale?'最後成功更新':'更新於'} <b>${(genIso&&TPE(genIso))||(M.generated+' UTC')}</b></span>${FOK?'<span class="fok">✓ 資料新鮮</span>':''}<details class="meta"><summary>報告說明</summary><div class="sub">${M.stale?'最後成功更新':'產生時間'} ${M.stale?(M.last_ok_generated||M.generated):M.generated}｜價格資料截至 ${(M.fresh||{}).price_last||'—'}｜資料週數 ${M.n_weeks}（${M.first_week} ～ ${M.last_week}）｜分數方案：${CU.scheme_label}｜總試驗數 ${M.trials}（訊號/方案）＋${M.strategy_trials||0}（進出場網格）｜僅用日／週／月資料</div></details></div></header><nav class="nav" aria-label="章節"><a href="#s-now">今日判讀</a><a href="#s-sig">訊號</a><a href="#s-track">追蹤紀錄</a><a href="#s-res">研究驗證</a><a href="#s-limit">限制</a></nav>`;
+const NW=(((M.fresh||{}).warn||[]).length)+(((M.fresh||{}).items||[]).length);
+const FOK=!M.stale&&!(((M.fresh||{}).warn||[]).length)&&!((M.fresh||{}).items||[]).length&&!((M.fresh||{}).fallback||[]).length&&!(M.generated_iso&&Math.floor((Date.now()-new Date(M.generated_iso).getTime())/864e5)>(M.max_age_days||8));
+h+=`<header class="mast"><h1>半導體牛熊預判模型<span class="ver">${VER}</span></h1><div class="chips"><span>價格資料截至 <b>${(M.fresh||{}).price_last||'—'}</b></span><span>${M.stale?'最後成功更新':'更新於'} <b>${(genIso&&TPE(genIso))||(M.generated+' UTC')}</b></span>${FOK?'<span class="fok">✓ 資料新鮮</span>':(NW?`<a class="fwarn" href="#s-data">資料需注意（${NW} 項）</a>`:'')}<details class="meta"><summary>報告說明</summary><div class="sub">${M.stale?'最後成功更新':'產生時間'} ${M.stale?(M.last_ok_generated||M.generated):M.generated}｜價格資料截至 ${(M.fresh||{}).price_last||'—'}｜資料週數 ${M.n_weeks}（${M.first_week} ～ ${M.last_week}）｜分數方案：${CU.scheme_label}｜總試驗數 ${M.trials}（訊號/方案）＋${M.strategy_trials||0}（進出場網格）｜僅用日／週／月資料</div></details></div></header><nav class="nav" aria-label="章節"><a href="#s-now">今日判讀</a><a href="#s-sig">訊號</a><a href="#s-track">追蹤紀錄</a><a href="#s-data">資料</a><a href="#s-res">研究驗證</a><a href="#s-limit">限制</a></nav>`;
 const CR=CU.cred;
 
 if(M.synthetic)h+=`<div class="banner b-red">⚠ 合成資料模式：以下所有數字都是程式測試用的假資料，沒有任何市場意義，請勿據此操作。</div>`;
@@ -239,6 +249,7 @@ const ago=iso=>{if(!iso)return '時間不明';const ms=Date.now()-new Date(iso).
 if(M.stale)h+=`<div class="banner b-red">⚠ 本次更新失敗（${M.failed_at||'時間未記錄'}）${(M.failed_count||0)>1?`，已連續失敗 ${M.failed_count} 次`:''}。目前顯示的是 <b>${M.last_ok_generated||M.generated}</b> 成功更新的結果（價格資料截至 ${M.last_ok_price_last||(M.fresh||{}).price_last||'—'}，距今約 ${ago(M.last_ok_iso||M.generated_iso)}），<b>數字已過期，請勿當作最新狀態</b>。<div class="sub" style="margin-top:4px;font-weight:400">錯誤：${M.error}</div></div>`;
 let FRESHH='';{const F=M.fresh||{items:[],fallback:[]};const ageD=M.generated_iso?Math.floor((Date.now()-new Date(M.generated_iso).getTime())/864e5):0;
 if(!M.stale&&M.generated_iso&&ageD>(M.max_age_days||8))FRESHH+=`<div class="banner b-red">⚠ 這份報告是 ${ageD} 天前產生的（${M.generated}），超過 ${M.max_age_days||8} 天沒更新，自動更新可能失敗，以下數字已過期。</div>`;
+if((F.warn||[]).length){const w=F.warn,sx=w.find(x=>x.key==='SOX'),ex=((F.summary||{}).expected)||w[0].expected;FRESHH+=`<div class="banner b-yel">⚠ ${sx?`費半 SOX 最新資料是 <b>${sx.last}</b>，預期應到 <b>${ex}</b>（落後 ${sx.behind} 個交易日），下面的分數與動作用的是舊價格。`:`有資料落後預期最新日 <b>${ex}</b>。`}共 ${w.length} 項資料落後，<a href="#s-data">看明細</a>。</div>`}
 if(F.items.length)FRESHH+=`<div class="banner b-red">⚠ 資料過期：${F.items.map(x=>`<b>${x.key}</b> 最後資料 ${x.last}（落後 ${x.days} 天，上限 ${x.limit} 天）`).join('；')}。這些序列的訊號可能不是最新狀態。</div>`;
 if(F.fallback.length)FRESHH+=`<div class="banner b-red">⚠ 下載失敗、改用舊快取：<ul style="margin:6px 0 0 18px;font-weight:400">${F.fallback.map(w=>`<li>${w}</li>`).join('')}</ul></div>`;
 if(!FRESHH)FRESHH='';}
@@ -525,7 +536,18 @@ h+=`<div class="card"><span class="eyebrow">資金曲線</span><h2>主策略 vs 
 <div class="sub" style="margin-top:6px">深色面積＝主策略，灰細線＝買進持有。面積越淺、越少，代表躲過越多下跌。</div></div>`;
 
 h+=shadowCard();h+=probeHistCard();
-h+=`</section><section id="s-res" class="sec"><details class="research" id="researchBox"><summary><h2 class="sech">研究驗證</h2><span class="sub">分數有沒有判斷力、拉長歷史、績效與事件檢驗（點開）</span></summary><div class="rbody">`;
+
+;const DATAH=(()=>{const INV=(R.inventory||[]).map(d=>Object.assign({health:d.stale?'stale':'ok',label:d.key,group:'資料',lag_text:d.stale_days!=null?'距今 '+d.stale_days+' 天':'—',note:''},d));
+const HS={ok:['pass','正常'],warn:['weak','需注意'],stale:['rev','過期']};const cnt=s=>INV.filter(d=>d.health===s).length;
+const F=M.fresh||{},ex=(F.summary||{}).expected,bad=cnt('warn')+cnt('stale'),sx=INV.find(d=>d.key==='SOX'&&d.health!=='ok');
+const msg=bad?`<div class="hmsg">${sx?`<b>費半 SOX 最新一筆是 ${sx.last}</b>${ex?`，今天往前推應該到 ${ex}`:''}：分數、燈號、台股動作都是用這份舊價格算的，不是最新狀態。`:`有 ${bad} 項資料落後或過期，影響到的訊號可能不是最新。`}到你的電腦重新執行 <code>run_model.bat</code>（用預設模式，不要加 offline），或等週五的自動更新，會重新下載。</div>`:'';
+const groups=['價格','利率與信用','月資料'].filter(g=>INV.some(d=>d.group===g));
+const rows=groups.map(g=>`<tr class="hg"><td colspan="5">${g}</td></tr>`+INV.filter(d=>d.group===g).map(d=>{const h=HS[d.health]||HS.ok,fl=(d.flags||[]).join('；');
+return `<tr><td class="l hlab">${d.label}<small>${d.key}</small></td><td>${d.last}</td><td class="l nw"><span class="tag ${h[0]}">${h[1]}</span> <span class="sub">${d.lag_text}</span></td><td class="l">${d.source}</td><td class="l sub">${[d.note,fl].filter(Boolean).join('；')||'—'}</td></tr>`}).join('')).join('');
+return `<div class="card"><div class="hsum"><span class="tag pass">正常 ${cnt('ok')}</span><span class="tag weak">需注意 ${cnt('warn')}</span><span class="tag rev">過期 ${cnt('stale')}</span><span class="sub">共 ${INV.length} 項${ex?`｜價格與利率類預期最新到 ${ex}（今天往前推的上一個平日）`:''}</span></div>${msg}
+<details${bad?' open':''}><summary>各資料源明細</summary><div class="scroll" style="margin-top:8px"><table><tr><th class="l">資料</th><th>最新一筆</th><th class="l">狀態</th><th class="l">來源</th><th class="l">備註</th></tr>${rows}</table></div></details>
+<div class="note">判斷方式：價格與利率類看「落後預期最新日幾個交易日」（以平日近似，不含各國假日，所以美股容忍 1 天、台股與 FRED 容忍 2 天，超過才標需注意，再多 3 天標過期）；週資料與月資料看「公布後幾天」是否超過上限。月資料最新一期若標「天後可用」，代表預估公布日還沒到。品質旗標是舊版就有的異常檢查（例如單日變動超過 25%），VIX 與匯率本來就常出現，只供參考。</div></div>`})();
+h+=`</section>`+SECT('s-data','資料健康')+DATAH+`</section><section id="s-res" class="sec"><details class="research" id="researchBox"><summary><h2 class="sech">研究驗證</h2><span class="sub">分數有沒有判斷力、拉長歷史、績效與事件檢驗（點開）</span></summary><div class="rbody">`;
 const sgn=d=>d==null?'—':(d>0?'+':'')+pct(d);
 const cir=c=>c?`${pct(c[0])} ~ ${pct(c[1])}`:'—';
 function evalTables(E,SP){const e=E.by_h['12'],mm=e.ma10;
@@ -585,7 +607,6 @@ h+=`<div class="card"><h2>參數穩定性（MA 期數網格）</h2>${gridTable('
 h+=`<div class="card"><h2>歷史事件檢驗（區間為近似，請用資料校正）</h2><div class="scroll"><table><tr><th>事件</th><th>區間</th><th>SOX 報酬</th><th>SOX 最大回撤</th><th>期初分數</th><th>期間最低分</th><th>期末分數</th><th>主策略報酬</th><th>買進持有</th></tr>${R.events.map(e=>`<tr><td>${e.name}</td><td>${e.start}~${e.end}</td><td class="${cls(e.sox_ret)}">${pct(e.sox_ret)}</td><td class="neg">${pct(e.sox_mdd)}</td><td>${num(e.score_start,0)}</td><td>${num(e.score_min,0)}</td><td>${num(e.score_end,0)}</td><td class="${cls(e.strat_ret)}">${pct(e.strat_ret)}</td><td class="${cls(e.bh_ret)}">${pct(e.bh_ret)}</td></tr>`).join('')}</table></div></div>`;
 
 // 資料盤點
-h+=`<div class="card"><h2>資料新鮮度與品質</h2><div class="scroll"><table><tr><th>序列</th><th>來源</th><th>起始</th><th>最新</th><th>距今(天)</th><th>上限</th><th>狀態</th><th>筆數</th><th>品質旗標</th></tr>${R.inventory.map(d=>`<tr><td>${d.key}</td><td class="l">${d.source}</td><td>${d.first}</td><td>${d.last}</td><td class="${d.stale?'neg':''}">${d.stale_days??'—'}</td><td>${d.limit??'—'}</td><td class="${d.stale?'neg':'pos'}">${d.stale?'過期':'正常'}</td><td>${d.n}</td><td class="l">${(d.flags||[]).join('；')||'—'}</td></tr>`).join('')}</table></div></div>`;
 
 if(M.simple)h+='</div>';
 h+='</div></details></section>'+SECT('s-limit','模型限制');

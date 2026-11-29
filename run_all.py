@@ -13,6 +13,7 @@ import model as M
 import track as T
 import evaluate as EV
 import phase as PH
+import health as HL
 import shadow as SH
 from data_layer import load_all
 from signals import build_signals
@@ -343,13 +344,12 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
     if missing:
         warnings.append("月資料自動抓取失敗或缺少：" + "、".join(missing) + "（對應的景氣層訊號缺席；價格/流動性/廣度層不受影響）")
     warnings.append("庫存天數、稼動率、CapEx、DRAM/NAND 合約價無免費歷史序列：不入回測（僅供現況人工參考）")
-    fresh_items = []
-    for d_ in inv:
-        lim = C.FRESH_LIMIT_DAYS.get(d_["key"], C.DEFAULT_FRESH_DAYS)
-        d_["limit"] = lim
-        d_["stale"] = bool(d_.get("stale_days") is not None and d_["stale_days"] > lim)
-        if d_["stale"]:
-            fresh_items.append(dict(key=d_["key"], last=d_["last"], days=d_["stale_days"], limit=lim))
+    inv = HL.assess(inv, today)                       # 補 label/group/health/behind/expected/lag_text
+    fresh_items = [dict(key=d_["key"], label=d_["label"], last=d_["last"], days=d_["stale_days"], limit=d_["limit"])
+                   for d_ in inv if d_["health"] == "stale"]
+    warn_items = sorted([dict(key=d_["key"], label=d_["label"], last=d_["last"], expected=d_["expected"], behind=d_["behind"])
+                         for d_ in inv if d_["health"] == "warn"], key=lambda x: (x["key"] != "SOX", -(x["behind"] or 0)))
+    health_sum = HL.summary(inv, today)
     fallback = [w for w in data.warnings if "舊快取" in w]
     if fresh_items:
         warnings.append("資料過期：" + "、".join(f"{x['key']}（落後 {x['days']} 天，上限 {x['limit']}）" for x in fresh_items))
@@ -371,7 +371,7 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
                 long_res = None
     ev = EV.evaluate(score, raw, fwd)        # 分數五等分 + MA10 基準對照 + 增量檢驗
     res = dict(
-        meta=dict(version=C.VERSION, fresh=dict(items=fresh_items, fallback=fallback, price_last=str(data.raw_prices["SOX"].index[-1].date())), generated_iso=datetime.now(timezone.utc).isoformat(), max_age_days=C.REPORT_MAX_AGE_DAYS, generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), synthetic=data.synthetic, stale=False,
+        meta=dict(version=C.VERSION, fresh=dict(items=fresh_items, warn=warn_items, summary=health_sum, fallback=fallback, price_last=str(data.raw_prices["SOX"].index[-1].date())), generated_iso=datetime.now(timezone.utc).isoformat(), max_age_days=C.REPORT_MAX_AGE_DAYS, generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), synthetic=data.synthetic, stale=False,
                   error=None, scheme=best, trials=n_trials, strategy_trials=strategy["trials"], warnings=warnings, n_weeks=int(len(wd)),
                   first_week=str(wd[0].date()), last_week=str(wd[-1].date()), splits=C.SPLITS),
         current=cur, signals=sig_rows, schemes=sch_out, backtest=bt, leverage=lev, curves=cd, grid=grid, events=evs,

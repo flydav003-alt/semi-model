@@ -30,6 +30,17 @@ FRESH_LIMIT_DAYS = {"NFCI": 14, "sia_wsts": 55, "tsmc_revenue": 45, "pmi_new_ord
 DEFAULT_FRESH_DAYS = 7
 REPORT_MAX_AGE_DAYS = 8     # 報告本身超過幾天沒重新產生（例如 GitHub Actions 失敗）就在頁面頂端警示
 
+# 資料健康度（health.py）用的顯示名稱
+DATA_LABELS = {
+    "SOX": "費城半導體 SOX（預測目標）", "SMH": "半導體 ETF SMH", "SOXX": "半導體 ETF SOXX", "XSD": "等權重半導體 XSD",
+    "SPX": "標普 500", "NDX": "那斯達克 100", "QQQ": "QQQ", "NVDA": "輝達", "TSM": "台積電 ADR", "AVGO": "博通",
+    "AMD": "超微", "MU": "美光", "ASML": "ASML", "AMAT": "應材", "LRCX": "科林研發", "KLAC": "科磊",
+    "TWII": "台灣加權指數", "TSMC_TW": "台積電 2330", "T0050": "元大台灣50", "DXY": "美元指數", "VIX": "VIX 恐慌指數",
+    "USDTWD": "美元兌台幣", "DGS10": "美 10 年期殖利率", "DGS2": "美 2 年期殖利率", "T10Y2Y": "10Y－2Y 利差",
+    "DFII10": "10 年期實質利率（TIPS）", "DFF": "聯邦基金利率", "HY_OAS": "高收益債利差", "NFCI": "芝加哥金融狀況指數（週）",
+    "tsmc_revenue": "台積電月營收", "sia_wsts": "半導體產出（FRED 代理，非 WSTS 銷售額）", "pmi_new_orders": "製造業新訂單（費城＋紐約 Fed 代理）",
+}
+
 # 手動月資料：data/manual/<檔名>，欄位 period,value,release_date
 MANUAL_FILES = {
     "sia_wsts": "sia_wsts.csv",                    # 全球半導體月銷售額（建議用 3 個月移動平均值的月序列）
