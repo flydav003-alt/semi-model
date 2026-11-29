@@ -73,7 +73,7 @@ def _debounce(st: pd.Series, n: int):
             pd.Series(pc, index=st.index))
 
 
-def compute(score, raw, core, sox, wd, e_main, fwd, w30=None):
+def compute(score, raw, core, sox, wd, e_main, fwd, w30=None, twii=None):
     """回傳可 JSON 化的 dict。score/raw/e_main/fwd 皆以週資料 wd 為索引。"""
     cs = sox.reindex(wd)
     dd = cs / cs.rolling(52, min_periods=26).max() - 1
@@ -137,7 +137,16 @@ def compute(score, raw, core, sox, wd, e_main, fwd, w30=None):
     yi = [d for d in wd if d.year == yr and d in conf.index]
     ytd = dict(year=yr, dates=[str(d.date()) for d in yi], close=[_f(cs.get(d)) for d in yi],
                score=[_f(score.get(d)) for d in yi], state=[conf.get(d) for d in yi], raw_state=[raw_st.get(d) for d in yi])
+    # 完整週資料（前端可切 6M／1Y／2Y／全部）；加權指數對齊同一組週日期，缺的週給 None
+    wi = [d for d in wd if d in conf.index]
+    tw = None
+    if twii is not None and len(twii.dropna()) > 50:
+        tw = twii.dropna().reindex(pd.DatetimeIndex(wi), method="ffill")
+    wk = dict(dates=[str(d.date()) for d in wi], close=[_f(cs.get(d)) for d in wi],
+              score=[_f(score.get(d)) for d in wi], state=[conf.get(d) for d in wi], raw_state=[raw_st.get(d) for d in wi],
+              twii=([None if pd.isna(v) else round(float(v), 2) for v in tw.tolist()] if tw is not None else None))
     return dict(
+        wk=wk,
         ytd=ytd,
         asof=str(t.date()), confirm_weeks=CONFIRM_WEEKS, state=cur_state, raw_state=raw_st.iloc[-1],
         pending=(pnd.iloc[-1] if pd.notna(pnd.iloc[-1]) else None), pending_weeks=int(pc.iloc[-1]),

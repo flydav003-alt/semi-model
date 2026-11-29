@@ -286,7 +286,7 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
     lev["1倍 + 主策略(對照)"] = A.metrics(net, e)
     strategy = build_strategy(score, raw, core, sox, e_main, e_lad, t0, t_cur)
     try:                                   # 階段標籤（顯示層，失敗不影響主流程）
-        phase = PH.compute(score, raw, core, sox, wd, e_main, fwd)
+        phase = PH.compute(score, raw, core, sox, wd, e_main, fwd, twii=data.raw_prices.get("TWII"))
     except Exception as e:  # noqa
         phase = None
         data.warnings.append(f"階段標籤計算失敗：{type(e).__name__}: {e}")

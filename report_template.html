@@ -282,7 +282,7 @@ ${lab('現在在哪')}
 ${pend}
 ${lab('下一步看什麼')}
 <div>${P.hint}</div>
-${P.ytd&&P.ytd.dates.length>2?`${lab(P.ytd.year+' 年各週階段')}<div class="sub" style="margin-bottom:4px">背景色＝2週確認後的階段；黑線＝費半週收盤；虛線＝分數</div><div style="height:300px"><canvas id="cPh"></canvas></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${P.order.map(k=>`<span class="sub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c(k)};opacity:.55;vertical-align:-2px"></span> ${k}</span>`).join("")}</div>`:''}
+${(P.wk&&P.wk.dates.length>2)||(P.ytd&&P.ytd.dates.length>2)?`${lab('各週階段')}<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><span id="phRng" style="display:inline-flex;gap:4px">${['6M','1Y','2Y','全部'].map(k=>`<button type="button" data-r="${k}" style="border:1px solid var(--bd,#d9d3c4);background:#fff;border-radius:12px;padding:2px 10px;font-size:12px;cursor:pointer">${k}</button>`).join('')}</span><span class="sub">背景色＝2週確認後的階段；黑線＝費半週收盤；虛線＝分數；橘線＝加權指數（點圖例顯示，起點與費半對齊）</span></div><div style="height:300px"><canvas id="cPh"></canvas></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${P.order.map(k=>`<span class="sub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c(k)};opacity:.55;vertical-align:-2px"></span> ${k}</span>`).join("")}</div>`:''}
 ${lab('延續性對照（8週前 → 本週）')}
 <table class="stat"><tr><th class="l">時點</th><th>分數</th><th>偏多訊號</th><th>距52週高（週收盤）</th><th>距週MA30</th><th class="l">階段（2週確認）</th></tr>${hr}</table>
 <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">各階段的歷史後續報酬（12週）與定義</summary>
@@ -627,17 +627,35 @@ h+='</section>';$('#app').innerHTML=h;
 })();
 (function(){const rb=document.getElementById('researchBox');const op=()=>{if(rb&&location.hash==='#s-res')rb.open=true};addEventListener('hashchange',op);op();const ls=[...document.querySelectorAll('.nav a')];ls.forEach(a=>a.addEventListener('click',()=>{if(rb&&a.getAttribute('href')==='#s-res')rb.open=true}));if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)ls.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-15% 0px -75% 0px'});document.querySelectorAll('section.sec').forEach(x=>io.observe(x))}})();
 
-(function(){const P=R.phase;if(!P||!P.ytd||P.ytd.dates.length<3||!document.getElementById('cPh'))return;
-const Y=P.ytd,CO={'牛-主升':'#d1453b','牛-回檔':'#e8847b','過渡':'#e0b73a','震盪':'#9a9488','熊-築底':'#3b8fb5','熊-下跌':'#2e9e5b'};
-const bands={id:'phaseBands',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x}}=ch;const n=Y.dates.length;ctx.save();
+(function(){const P=R.phase;if(!P||!document.getElementById('cPh'))return;
+const Y=(P.wk&&P.wk.dates.length>2)?P.wk:P.ytd;if(!Y||Y.dates.length<3)return;
+const CO={'牛-主升':'#d1453b','牛-回檔':'#e8847b','過渡':'#e0b73a','震盪':'#9a9488','熊-築底':'#3b8fb5','熊-下跌':'#2e9e5b'};
+const N=Y.dates.length,HAS_TW=!!(Y.twii&&Y.twii.some(v=>v!=null));
+const WK={'6M':26,'1Y':52,'2Y':104,'全部':N};
+let rng=(window.innerWidth<640)?'6M':'1Y';let s0=Math.max(0,N-WK[rng]);
+const win=a=>a.slice(s0);
+// 加權指數換算：視窗第一個有值的週，與費半同點位，之後用漲跌幅走勢
+const twRebased=()=>{if(!HAS_TW)return [];const T=win(Y.twii),C=win(Y.close);const k=T.findIndex((v,i)=>v!=null&&C[i]!=null);if(k<0)return T.map(()=>null);const f=C[k]/T[k];return T.map(v=>v==null?null:v*f)};
+const bands={id:'phaseBands',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x}}=ch;const st=win(Y.state),n=st.length;if(!n)return;ctx.save();
 for(let i=0;i<n;i++){const x0=i===0?a.left:(x.getPixelForValue(i-1)+x.getPixelForValue(i))/2,x1=i===n-1?a.right:(x.getPixelForValue(i)+x.getPixelForValue(i+1))/2;
-ctx.fillStyle=(CO[Y.state[i]]||'#ccc')+'4d';ctx.fillRect(x0,a.top,x1-x0,a.bottom-a.top)}ctx.restore()}};
-NC(document.getElementById('cPh'),{type:'line',plugins:[bands],data:{labels:Y.dates,datasets:[
-{label:'費半週收盤',data:Y.close,borderColor:'#222',borderWidth:2,pointRadius:0,yAxisID:'y',tension:0},
-{label:'分數',data:Y.score,borderColor:'#3b78c2',borderWidth:1.5,borderDash:[5,4],pointRadius:0,yAxisID:'y1',tension:0}]},
-options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
-plugins:{legend:{position:'bottom'},tooltip:{callbacks:{afterBody:it=>{const i=it[0].dataIndex;return '階段：'+Y.state[i]+(Y.raw_state[i]!==Y.state[i]?'（當週原始：'+Y.raw_state[i]+'）':'')}}}},
-scales:{x:{ticks:{maxTicksLimit:9,callback(v){return String(this.getLabelForValue(v)).slice(5)}}},y:{position:'left',title:{display:true,text:'費半'}},y1:{position:'right',min:0,max:100,grid:{drawOnChartArea:false},title:{display:true,text:'分數'}}}}})})();
+ctx.fillStyle=(CO[st[i]]||'#ccc')+'4d';ctx.fillRect(x0,a.top,x1-x0,a.bottom-a.top)}ctx.restore()}};
+const ds=[
+{label:'費半週收盤',data:win(Y.close),borderColor:'#222',borderWidth:2,pointRadius:0,yAxisID:'y',tension:0},
+{label:'分數',data:win(Y.score),borderColor:'#3b78c2',borderWidth:1.5,borderDash:[5,4],pointRadius:0,yAxisID:'y1',tension:0}];
+if(HAS_TW)ds.push({label:'加權指數（換算，同費半起點）',data:twRebased(),borderColor:'#e68a3c',borderWidth:1.2,pointRadius:0,yAxisID:'y',tension:0,spanGaps:false,hidden:true});
+const ch=NC(document.getElementById('cPh'),{type:'line',plugins:[bands],data:{labels:win(Y.dates),datasets:ds},
+options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+plugins:{legend:{position:'bottom'},tooltip:{callbacks:{
+label:c=>{const i=c.dataIndex+s0;if(c.datasetIndex===2){const v=Y.twii[i];return v==null?null:'加權指數：'+Math.round(v).toLocaleString()+' 點'}if(c.parsed.y==null)return null;return c.dataset.label+'：'+(c.datasetIndex===0?Math.round(c.parsed.y).toLocaleString():Math.round(c.parsed.y))},
+afterBody:it=>{const i=it[0].dataIndex+s0;return '階段：'+Y.state[i]+(Y.raw_state[i]!==Y.state[i]?'（當週原始：'+Y.raw_state[i]+'）':'')}}}},
+scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:9,callback(v){const d=String(this.getLabelForValue(v));return (rng==='2Y'||rng==='全部')?d.slice(0,7):d.slice(5)}}},y:{position:'left',title:{display:true,text:'費半'}},y1:{position:'right',min:0,max:100,grid:{drawOnChartArea:false},title:{display:true,text:'分數'}}}}});
+if(!ch)return;
+const setR=k=>{rng=k;s0=Math.max(0,N-WK[k]);ch.data.labels=win(Y.dates);ch.data.datasets[0].data=win(Y.close);ch.data.datasets[1].data=win(Y.score);if(HAS_TW)ch.data.datasets[2].data=twRebased();
+ ch.options.scales.x.ticks.maxTicksLimit=(k==='6M'||k==='1Y')?9:(k==='2Y'?8:10);ch.options.scales.x.ticks.maxTicksLimit=(window.innerWidth<640)?5:ch.options.scales.x.ticks.maxTicksLimit;
+ ch.update('none');document.querySelectorAll('#phRng button').forEach(b=>{const on=b.dataset.r===k;b.style.background=on?'#2b2a27':'#fff';b.style.color=on?'#fff':'inherit'})};
+document.querySelectorAll('#phRng button').forEach(b=>b.addEventListener('click',()=>setR(b.dataset.r)));
+setR(rng);
+})();
 
 // 進出場圖＋門檻切片圖
 (function(){const SL=window.__SL;if(!SL||!document.getElementById('cTr'))return;
