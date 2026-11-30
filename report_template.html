@@ -284,7 +284,7 @@ ${lab('現在在哪')}
 ${pend}
 ${lab('下一步看什麼')}
 <div>${P.hint}</div>
-${(P.wk&&P.wk.dates.length>2)||(P.ytd&&P.ytd.dates.length>2)?`${lab('各週階段')}<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><span id="phRng" style="display:inline-flex;gap:4px">${['6M','1Y','2Y','5Y','10Y','全部'].map(k=>`<button type="button" data-r="${k}" style="border:1px solid var(--bd,#d9d3c4);background:#fff;border-radius:12px;padding:2px 10px;font-size:12px;cursor:pointer">${k}</button>`).join('')}</span><span class="sub">背景色＝2週確認後的階段；黑線＝費半週收盤；虛線＝分數；橘線＝加權指數（點圖例顯示，起點與費半對齊）；▲進場／▽出場＝主策略訊號週（下一個交易日成交），頂端黑條＝持有期間；<b>在圖上拖曳可放大選取區間，雙擊還原</b>（5Y 以上費半改用對數軸）</span></div><div style="height:300px"><canvas id="cPh"></canvas></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${P.order.map(k=>`<span class="sub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c(k)};opacity:.55;vertical-align:-2px"></span> ${k}</span>`).join("")}</div>`:''}
+${(P.wk&&P.wk.dates.length>2)||(P.ytd&&P.ytd.dates.length>2)?`${lab('各週階段')}<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><span id="phRng" style="display:inline-flex;gap:4px">${['6M','1Y','2Y','5Y','10Y','全部'].map(k=>`<button type="button" data-r="${k}" style="border:1px solid var(--bd,#d9d3c4);background:#fff;border-radius:12px;padding:2px 10px;font-size:12px;cursor:pointer">${k}</button>`).join('')}</span><span class="sub">背景色＝2週確認後的階段；黑線＝費半週收盤；虛線＝分數；橘線＝加權指數（點圖例顯示；與費半同時顯示時起點對齊費半，<b>只顯示加權（點圖例隱藏費半）時左軸改為加權真實點位</b>）；▲進場／▽出場＝主策略訊號週（下一個交易日成交），頂端黑條＝持有期間；<b>在圖上拖曳可放大選取區間，雙擊還原</b>（5Y 以上費半改用對數軸）</span></div><div style="height:300px"><canvas id="cPh"></canvas></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${P.order.map(k=>`<span class="sub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c(k)};opacity:.55;vertical-align:-2px"></span> ${k}</span>`).join("")}</div>`:''}
 ${lab('延續性對照（8週前 → 本週）')}
 <table class="stat"><tr><th class="l">時點</th><th>分數</th><th>偏多訊號</th><th>距52週高（週收盤）</th><th>距週MA30</th><th class="l">階段（2週確認）</th></tr>${hr}</table>
 <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">各階段的歷史後續報酬（12週）與定義</summary>
@@ -639,13 +639,15 @@ let rng=mobile?'6M':'1Y',s0=Math.max(0,N-WK[rng]),s1=N;          // 視窗＝[s0
 const cv=document.getElementById('cPh');cv.style.touchAction='pan-y';
 const win=a=>a.slice(s0,s1),len=()=>s1-s0;
 // 加權指數：視窗第一個有值的週，與費半同點位，之後比漲跌幅
+// 左軸模式：費半顯示中＝'sox'（加權換算到費半點位）；只顯示加權（費半被圖例隱藏）＝'tw'（左軸改為加權真實點位）；兩者都隱藏＝'none'
+const axMode=c=>{if(!HAS_TW||!c)return 'sox';const sv=c.isDatasetVisible(0),tv=c.isDatasetVisible(2);return sv?'sox':(tv?'tw':'none')};
 const twRebased=()=>{if(!HAS_TW)return [];const T=win(Y.twii),C=win(Y.close);const k=T.findIndex((v,i)=>v!=null&&C[i]!=null);if(k<0)return T.map(()=>null);const f=C[k]/T[k];return T.map(v=>v==null?null:v*f)};
 const useLog=()=>len()>=200;                                      // 約 4 年以上：費半改對數軸，早期行情才看得清楚
 const tier=()=>len()<=130?0:len()<=300?1:2;                       // 標記密度：0 完整（含文字）、1 小三角、2 極小三角
 const bands={id:'phaseBands',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x}}=ch;const st=win(Y.state),n=st.length;if(!n)return;ctx.save();
 for(let i=0;i<n;i++){const x0=i===0?a.left:(x.getPixelForValue(i-1)+x.getPixelForValue(i))/2,x1=i===n-1?a.right:(x.getPixelForValue(i)+x.getPixelForValue(i+1))/2;
 ctx.fillStyle=(CO[st[i]]||'#ccc')+(tier()===2?'33':'4d');ctx.fillRect(x0,a.top,x1-x0+0.6,a.bottom-a.top)}ctx.restore()}};
-const trade={id:'phTrade',afterDatasetsDraw(ch){if(!POS)return;const {ctx,chartArea:a,scales:{x,y}}=ch,p=win(POS),cl=win(Y.close),n=p.length;if(!n)return;ctx.save();
+const trade={id:'phTrade',afterDatasetsDraw(ch){if(!POS)return;const md=axMode(ch);if(md==='none')return;const {ctx,chartArea:a,scales:{x,y}}=ch,p=win(POS),cl=md==='tw'?win(Y.twii):win(Y.close),n=p.length;if(!n)return;ctx.save();
 ctx.fillStyle='#222';let i=0;while(i<n){if(p[i]){let j=i;while(j+1<n&&p[j+1])j++;const x0=i===0?a.left:(x.getPixelForValue(i-1)+x.getPixelForValue(i))/2,x1=j===n-1?a.right:(x.getPixelForValue(j)+x.getPixelForValue(j+1))/2;ctx.fillRect(x0,a.top,x1-x0,5);i=j+1}else i++}
 const T=tier(),R_=T===0?7:T===1?5:3.5,H_=T===0?9:T===1?7:5;
 ctx.font='700 11px '+Chart.defaults.font.family;ctx.textAlign='center';ctx.lineWidth=T===2?1.2:2;ctx.strokeStyle='#222';
@@ -660,17 +662,17 @@ const ds=[
 {label:'費半週收盤',data:win(Y.close),borderColor:'#222',borderWidth:2,pointRadius:0,yAxisID:'y',tension:0},
 {label:'分數',data:win(Y.score),borderColor:'#3b78c2',borderWidth:1.5,borderDash:[5,4],pointRadius:0,yAxisID:'y1',tension:0}];
 if(HAS_TW)ds.push({label:'加權指數（換算，同費半起點）',data:twRebased(),borderColor:'#e68a3c',borderWidth:1.2,pointRadius:0,yAxisID:'y',tension:0,spanGaps:false,hidden:true});
-const LOGT=v=>[100,200,500,1000,2000,5000,10000,20000].includes(v)?v.toLocaleString():'';
+const LOGT=tw=>v=>{const m=+(v/Math.pow(10,Math.floor(Math.log10(v)))).toFixed(2);return (tw?[1,2,3,5]:[1,2,5]).includes(m)?v.toLocaleString():''};
 const ch=NC(cv,{type:'line',plugins:[bands,trade,sel],data:{labels:win(Y.dates),datasets:ds},
 options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
-plugins:{legend:{position:'bottom'},tooltip:{callbacks:{
+plugins:{legend:{position:'bottom',onClick:(e,it,lg)=>{Chart.defaults.plugins.legend.onClick(e,it,lg);refresh()}},tooltip:{callbacks:{
 label:c=>{const i=c.dataIndex+s0;if(c.datasetIndex===2){const v=Y.twii[i];return v==null?null:'加權指數：'+Math.round(v).toLocaleString()+' 點'}if(c.parsed.y==null)return null;return c.dataset.label+'：'+(c.datasetIndex===0?Math.round(c.parsed.y).toLocaleString():Math.round(c.parsed.y))},
 afterBody:it=>{const i=it[0].dataIndex+s0;let m='';if(POS){m='\n主策略：'+(POS[i]?'持有':'空手');if(i>0&&POS[i]!==POS[i-1])m+=POS[i]?'（本週訊號：進場）':'（本週訊號：出場）'}return '階段：'+Y.state[i]+(Y.raw_state[i]!==Y.state[i]?'（當週原始：'+Y.raw_state[i]+'）':'')+m}}}},
 scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:9,callback(v){const d=String(this.getLabelForValue(v));return len()>80?d.slice(0,7):d.slice(5)}}},y:{type:'linear',position:'left',title:{display:true,text:'費半'}},y1:{position:'right',min:0,max:100,grid:{drawOnChartArea:false},title:{display:true,text:'分數'}}}}});
 if(!ch)return;
-const refresh=()=>{ch.data.labels=win(Y.dates);ch.data.datasets[0].data=win(Y.close);ch.data.datasets[1].data=win(Y.score);if(HAS_TW)ch.data.datasets[2].data=twRebased();
+const refresh=()=>{ch.data.labels=win(Y.dates);ch.data.datasets[0].data=win(Y.close);ch.data.datasets[1].data=win(Y.score);const MD=axMode(ch);if(HAS_TW){ch.data.datasets[2].data=MD==='tw'?win(Y.twii):twRebased();ch.data.datasets[2].label=MD==='tw'?'加權指數':'加權指數（換算，同費半起點）'}
  const T=tier(),L=useLog();ch.data.datasets[0].borderWidth=T===2?1.4:2;ch.data.datasets[1].borderWidth=T===2?0.8:1.5;ch.data.datasets[1].borderDash=T===2?[]:[5,4];ch.data.datasets[1].borderColor=T===2?'rgba(59,120,194,.38)':'#3b78c2';if(HAS_TW)ch.data.datasets[2].borderWidth=T===2?1:1.2;
- const ys=ch.options.scales.y;ys.type=L?'logarithmic':'linear';ys.ticks=L?{callback:LOGT}:{};ys.title.text=L?'費半（對數）':'費半';
+ const ys=ch.options.scales.y;ys.type=L?'logarithmic':'linear';ys.ticks=L?{callback:LOGT(MD==='tw')}:{};ys.title.text=(MD==='tw'?'加權指數':'費半')+(L?'（對數）':'');
  ch.options.scales.x.ticks.maxTicksLimit=mobile?5:(len()>400?12:9);
  ch.update('none');
  document.querySelectorAll('#phRng button').forEach(b=>{const on=b.dataset.r===rng;b.style.background=on?'#2b2a27':'#fff';b.style.color=on?'#fff':'inherit'})};
