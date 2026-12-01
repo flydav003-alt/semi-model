@@ -69,7 +69,7 @@ def make_record(cur: dict, sox_last: float, generated: str) -> dict:
                 generated=generated, score=cur["score"], grade=cur["grade"]["label"],
                 pattern=cur["pattern"], exposure=cur.get("exposure"), scheme=cur.get("scheme"),
                 cred=(cur.get("cred") or {}).get("label"), cred_n=(cur.get("cred") or {}).get("n"),
-                flags=cur.get("flags"), shadow=cur.get("shadow"), sox_close=sox_last,
+                flags=cur.get("flags"), shadow=cur.get("shadow"), exec=cur.get("exec"), sox_close=sox_last,
                 pred_grade=_compact(cur.get("stats_grade")), pred_pattern=_compact(cur.get("stats_pattern")))
 
 
@@ -113,6 +113,7 @@ def summarize(rows: list[dict], fwd: pd.DataFrame, wd) -> dict:
                     a["pred"].append(pw)
         out_rows.append(dict(asof=r["asof"], provisional=prov, grade=r["grade"], score=r["score"], pattern=r["pattern"], cred=r.get("cred"),
                              pred_win12=(r.get("pred_grade", {}).get("12") or {}).get("win"),
+                             exec_exposure=(r.get("exec") or {}).get("exposure"), exec_action=(r.get("exec") or {}).get("action"),
                              due={str(h): str((t + pd.Timedelta(weeks=h)).date()) for h in HZ}, real=real))
     summ = {}
     for h, a in agg.items():

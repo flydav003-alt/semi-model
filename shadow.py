@@ -15,8 +15,12 @@ DEFS = {
     "S2": ("橫盤不進場", "出場同主策略(<45)；進場需分數≥80，且26週區間不在歷史最窄25%（非橫盤）"),
     "S4": ("VIX 反向分數", "進出場同主策略(80/45)；但『VIX 低於52週中位數』改成反向（VIX 偏高＝偏多）後重算分數。反向是看到原訊號『弱反向』後才決定的，僅作樣本外追蹤"),
     "S5": ("牛初探單", "進出場同主策略；另外：空手時，若近26週曾自52週高點深跌≥30%、目前仍低於高點≥15%，且成分股站上40週線的比例8週內回升≥0.35，先以50%探單；跌破探單進場價15%停損，主策略進場(分數≥80)後轉全倉。這組參數是看過歷史後挑的（11 次探單），僅作樣本外追蹤"),
+    "S7": ("混合探單", "築底探單與牛初探單誰先觸發誰先吃50%，之後另一個探單或主策略(分數≥80)出現就補滿100%；主策略確認後分數<45全數出清（探單階段不套45出場）。築底不設停損、牛初停損15%。參數與規則是看過歷史後挑的，僅供對照"),
+    "S8": ("混合探單＋MA30減倉（主要執行）", "＝混合探單(S7)，主策略確認後再加上MA30減倉：週收盤跌破MA30減到50%、站回加回全倉、分數<45全出。2026-11 回測(SOX 1994～)：年化20.2%、Sharpe 0.84、最大回撤-40.0%（主策略15.1%／0.70／-59.2%）；築底探單歷史只有6筆、全在2009年以前，2013年後優勢主要來自牛初探單與MA30的回撤改善，請打折看"),
     "S6": ("築底探單", "進出場同主策略；另外：空手時，若近26週最深跌幅≤-40%、連續4週沒再創26週新低（26週低點發生在4週以前，以週收盤計）、且價格離26週低點不超過15%，先以50%探單；不設停損，探單部位持有到主策略進場(分數≥80)後轉全倉。這組參數是看過歷史後挑的（歷史只有6次探單，全在1996～2009年，2013年後從未觸發；留一熊市檢驗顯示可信的改善約只有表面的一半），僅作樣本外追蹤"),
 }
+
+DEFS = {k: DEFS[k] for k in ("S1", "S2", "S4", "S5", "S6", "S7", "S8")}
 
 PROBE = dict(lag=8, thr=0.35, deep=-0.30, dd_min=-0.15, stop=0.15, size=0.5)   # 牛初探單停損 15%（停損掃描：12～15% 最佳）
 BOTTOM = dict(deep=-0.40, lowage=4, prem=0.15, stop=None, size=0.5)   # 築底探單（S6）：三個進場條件、不設停損（stop=None），50% 探單，持有到主策略進場轉全倉
@@ -114,6 +118,96 @@ def _bottom(cs, dd, e_main, P=BOTTOM):
     return pd.Series(out, index=cs.index), log, state
 
 
+EXEC_KEY = "S8"
+_ORD = {"築底": 0, "牛初": 1, "主策略": 2}
+
+
+def _join(L):
+    return "＋".join(sorted(L, key=lambda x: _ORD[x]))
+
+
+def _exec_block(wd, mainv, a_sl, b_sl, s8, cs, dd, why, pr_state, bt_state, db, ma30_w, score_now):
+    """主要執行策略（混合探單＋MA30減倉）：逐週事件、目前艙位、本週動作與提醒。只用當週已知資料。"""
+    ENT, EXI = C.STRAT_ENTRY, C.STRAT_EXIT
+    n = len(wd); ev = []; pe = 0.0; Lp = set(); start = None
+    def legs_at(i):
+        return {nm for nm, on in (("築底", b_sl[i] > 0), ("牛初", a_sl[i] > 0), ("主策略", bool(mainv[i]))) if on}
+    def add(i, kind, src, frm, to):
+        T = {"enter50": f"以 50% 探單（{src}）", "enter100": f"全倉進場（主策略分數 ≥{ENT:.0f}）",
+             "fill": f"補到 100%：{src}出現，把剩下的 50% 投入", "readd": "把減掉的部位加回全倉（週收盤站回 MA30）",
+             "trim": "減倉到 50%（週收盤跌破 MA30）", "stop": "減倉到 50%（牛初探單已停損，保留築底探單 50%）",
+             "exit": f"全部出清，回到空手（{src}）"}
+        ev.append(dict(date=str(wd[i].date()), kind=kind, src=src, frm=float(frm), to=float(to), text=T[kind]))
+    for i in range(n):
+        cur = float(s8[i]); L = legs_at(i); mprev = bool(mainv[i - 1]) if i else False
+        if pe > 0 and mprev and not mainv[i]:
+            add(i, "exit", f"主策略分數 <{EXI:.0f}", pe, 0.0)
+            if cur > 0: add(i, "enter50", _join(L) + "探單", 0.0, cur)
+        elif pe == 0 and cur > 0:
+            if cur >= 1: add(i, "enter100", "主策略", pe, cur)
+            else: add(i, "enter50", _join(L) + "探單", pe, cur)
+        elif cur > pe + 1e-9:
+            if mainv[i] and mprev: add(i, "readd", "站回MA30", pe, cur)
+            else: add(i, "fill", (_join(L - Lp) or "主策略") + ("" if "主策略" in (L - Lp) else "探單"), pe, cur)
+        elif cur < pe - 1e-9:
+            if cur == 0: add(i, "exit", "探單停損，無其他部位", pe, 0.0)
+            elif mainv[i] and mprev: add(i, "trim", "跌破MA30", pe, cur)
+            else: add(i, "stop", "牛初停損", pe, cur)
+        if pe == 0 and cur > 0: start = str(wd[i].date())
+        pe, Lp = cur, L
+    cur = float(s8[-1]); prev = float(s8[-2]) if n > 1 else 0.0; last = str(wd[-1].date()); L = legs_at(n - 1)
+    wk = [e for e in ev if e["date"] == last]
+    kinds = {e["kind"] for e in wk}
+    if "exit" in kinds and cur > 0:
+        e2 = [e for e in wk if e["kind"] == "enter50"][0]; at, ak = f"出清主策略部位，改持 50% 探單（{e2['src']}）", "exit"
+    elif wk:
+        e0 = wk[-1]; at = e0["text"]; ak = {"enter50": "enter", "enter100": "enter", "fill": "add", "readd": "add", "trim": "trim", "stop": "trim", "exit": "exit"}[e0["kind"]]
+    elif cur == 0: at, ak = "維持空手，不進場", "flat"
+    elif cur >= 1: at, ak = "續抱，不動作", "hold"
+    elif mainv[-1]: at, ak = "維持 50%（MA30 減倉中）", "hold"
+    else: at, ak = f"維持探單部位 {cur*100:.0f}%（{_join(L)}探單）", "hold"
+    # 持倉標籤與階段
+    if cur == 0: label, ph = "空手", "flat"
+    elif mainv[-1] and cur >= 1: label, ph = "全倉", "main"
+    elif mainv[-1]: label, ph = "MA30 減倉中", "main_trim"
+    elif cur >= 1: label, ph = f"{_join(L)}探單雙到齊（主策略尚未確認）", "probe100"
+    else: label, ph = f"{_join(L)}探單", "probe"
+    # 提醒（HTML；下一個交易日收盤成交）
+    fmtq = lambda x: f"{x:,.0f}"
+    def detail(nm):
+        if nm == "築底":
+            return f"近26週最深 {bt_state['mind']*100:.0f}%、止跌 {bt_state['lowage']} 週沒再創26週新低、離26週低點 +{bt_state['prem']*100:.0f}%；<b>不設停損</b>" if bt_state.get("mind") is not None else "築底條件成立；不設停損"
+        stop = pr_state.get("entry_px") * (1 - PROBE["stop"]) if pr_state.get("entry_px") else None
+        return (f"近26週曾深跌 {pr_state['mind']*100:.0f}%、距52週高點 {dd.iloc[-1]*100:.0f}%" + (f"、成分股站上40週線比例8週回升 {db:+.2f}" if db is not None else "")
+                + (f"；停損價 <b>{fmtq(stop)}</b>（-{PROBE['stop']*100:.0f}%）" if stop else "")) if pr_state.get("mind") is not None else "牛初條件成立"
+    al = []
+    NX = "（下一個交易日收盤成交）"
+    for e in wk:
+        k, src = e["kind"], e["src"]
+        if k == "enter50": al.append(f"<b>探單進場 50%｜{src}</b>本週新觸發：" + "；".join(detail(x) for x in sorted(L - {"主策略"}, key=lambda z: _ORD[z])) + f"。建議先以 <b>50%</b> 進場{NX}，等另一個探單或主策略分數 ≥{ENT:.0f} 再補到 100%。")
+        elif k == "enter100": al.append(f"<b>全倉進場</b>：主策略分數 {score_now:.0f} ≥{ENT:.0f}{NX}。")
+        elif k == "fill": al.append(f"<b>補滿 100%｜{src}</b>：請把剩下的 50% 投入{NX}。" + ("；".join(detail(x) for x in sorted(L - {'主策略'}, key=lambda z: _ORD[z]) if x in src) if "探單" in src else ""))
+        elif k == "readd": al.append(f"<b>MA30 站回</b>：週收盤站回MA30（距MA30 {ma30_w*100:+.0f}%），把先前減掉的 50% <b>加回全倉</b>{NX}。")
+        elif k == "trim": al.append(f"<b>MA30 減倉</b>本週新觸發：週收盤跌破MA30（距MA30 {ma30_w*100:+.0f}%）。建議把持股減到 <b>50%</b>{NX}；剩下 50% 等分數 &lt;{EXI:.0f} 才出清，站回MA30 就加回全倉。")
+        elif k == "stop": al.append(f"<b>牛初探單已停損</b>：減到 <b>{cur*100:.0f}%</b>（保留築底探單）{NX}。")
+        elif k == "exit":
+            al.append(f"<b>主策略部位出清</b>：{src}；但探單條件仍成立，改持 <b>{cur*100:.0f}%</b> 探單{NX}。" if cur > 0 else f"<b>全部出清</b>：{src}。回到空手{NX}。")
+    if not wk:
+        if cur > 0 and not mainv[-1]:
+            parts = []
+            for nm, st in (("築底", bt_state), ("牛初", pr_state)):
+                if nm in L and st.get("entry_px"): parts.append(f"{nm}：{st['entry_date']} 進場、進場價 {fmtq(st['entry_px'])}、至今 {(float(cs.iloc[-1])/st['entry_px']-1)*100:+.1f}%")
+            al.append(f"<b>探單持倉中（{cur*100:.0f}%）</b>：" + "；".join(parts) + f"。等另一個探單或主策略分數 ≥{ENT:.0f} 補到 100%。")
+        elif mainv[-1] and cur < 1:
+            al.append(f"<b>MA30 減倉中</b>：目前持有 <b>{cur*100:.0f}%</b>，週收盤距MA30 {ma30_w*100:+.0f}%；站回MA30 才加回全倉，分數 &lt;{EXI:.0f} 則全數出清。")
+    tbl = [dict(name="築底探單", on=bool("築底" in L), detail=why.get("S6", "")), dict(name="牛初探單", on=bool("牛初" in L), detail=why.get("S5", "")),
+           dict(name="主策略(80/45)", on=bool(mainv[-1]), detail=why.get("main", "")), dict(name="MA30 減倉", on=bool(mainv[-1] and cur < 1), detail=why.get("S1", ""))]
+    stop_px = pr_state["entry_px"] * (1 - PROBE["stop"]) if ("牛初" in L and pr_state.get("entry_px")) else None
+    return dict(name=DEFS[EXEC_KEY][0], exposure=cur, prev=prev, legs=sorted(L, key=lambda x: _ORD[x]), label=label, phase=ph, action=dict(t=at, k=ak),
+                changed=bool(wk), alerts=al, events=ev[-14:], n_events=len(ev), since=start if cur > 0 else None, legs_table=tbl,
+                stop_px=stop_px, asof=last, week_events=wk)
+
+
 def compute(score, raw, sox, wd, e_main, t0):
     cs = sox.reindex(wd)
     dd = cs / cs.rolling(52, min_periods=26).max() - 1
@@ -158,6 +252,12 @@ def compute(score, raw, sox, wd, e_main, t0):
         exps["S5"] = s5
     s6, bt_log, bt_state = _bottom(cs, dd, e_main)
     exps["S6"] = s6
+    mainv = (e_main.values >= 1)
+    a_sl = np.where(mainv, 0.0, s5.values) if s5 is not None else np.zeros(len(wd))
+    b_sl = np.where(mainv, 0.0, s6.values)
+    mix = np.minimum(1.0, a_sl + b_sl); e1v = exps["S1"].values
+    exps["S7"] = pd.Series(np.where(mainv, 1.0, mix), index=score.index)
+    exps["S8"] = pd.Series(np.where(mainv, np.where(e1v > 0, e1v, 1.0), mix), index=score.index)
 
     # ---- 目前狀態說明（原因）與條件檢查 ----
     sc = float(score.iloc[-1]); ddn = float(dd.iloc[-1]); wn = float(w30.iloc[-1]); tg = bool(tight.iloc[-1])
@@ -245,6 +345,14 @@ def compute(score, raw, sox, wd, e_main, t0):
         checks["vixrev"] = dict(score_rev=float(s4.iloc[-1]), score=sc, vix_vs_med=(1 / (1 + a7) - 1) if a7 > -0.99 else None, a7=a7,
                                 s4_held=held_of("S4"), held_main=bool(base.iloc[-1]), entry=ENT, exit=EXI,
                                 weeks=run_len(pd.Series(exps["S4"].values > 0, index=exps["S4"].index) != pd.Series(base.values, index=base.index)))
+    db = None
+    if s5 is not None:
+        bo = raw["D1_breadth"].shift(PROBE["lag"]).iloc[-1]
+        db = float(raw["D1_breadth"].iloc[-1] - bo) if pd.notna(bo) else None
+    ex = _exec_block(wd, mainv, a_sl, b_sl, exps["S8"].values, cs, dd, why, pr_state or {}, bt_state, db, wn, sc)
+    checks["exec"] = ex
+    why["S8"] = f"{ex['label']}｜本週動作：{ex['action']['t']}"
+    why["S7"] = f"同主要執行策略但不套MA30減倉（目前曝險 {exps['S7'].iloc[-1]*100:.0f}%）"
     idx = sox.index
     def perf(e):
         net, ex = A.backtest(sox, A.weekly_to_daily(e, idx), C.MAIN_COST, start=t0)

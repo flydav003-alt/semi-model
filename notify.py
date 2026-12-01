@@ -1,82 +1,121 @@
-"""Email 通知：只在「狀態改變」或「資料有問題」時寄信，平常安靜。
+"""Email 週報／動作通知：每次執行（週五自動、手動 Run workflow、本機）都寄一封信，告訴你這週的狀況與該做什麼動作。
+
+信裡一定有：本週動作（探單進場 50%／補滿 100%／MA30 減倉／加回／出清／續抱不動作）、目前艙位、成交時點、停損價、
+主策略分數與偏多顆數、牛熊階段（含與上次通知的轉換）、接近門檻預警、探單與 MA30 條件進度、最近艙位事件、資料健康狀態。
+主旨前綴：【資料異常】＞【本週動作】（有要下單的動作）＞【週報】（不動作）。手動執行會在主旨標「手動」。
 
 用法（GitHub Actions 已自動呼叫，本機也能測）：
-  python notify.py                 # 讀 docs/results.json，和上次狀態比對，有變化才寄
-  python notify.py --dry-run       # 只印出會寄什麼，不寄、不更新狀態
+  python notify.py                 # 讀 docs/results.json，一律寄出本週狀況信
+  python notify.py --dry-run       # 只印出信的內容，不寄、不更新狀態
   python notify.py --test          # 寄一封測試信（確認帳號密碼、收件人都設對）
   python notify.py --alert "文字"  # 直接寄一封警示信（Actions 計算失敗時用）
 
 要設定的環境變數（GitHub 上放在 Settings → Secrets and variables → Actions）：
-  EMAIL_USER          寄件 Gmail 帳號（例 yourname@gmail.com）
-  EMAIL_APP_PASSWORD  Gmail「應用程式密碼」16 碼（不是登入密碼）
-  EMAIL_TO            收件人，多個用逗號分隔（可以和寄件相同）
-  REPORT_URL          （選填）報表網址，信裡會附連結
-  SMTP_HOST / SMTP_PORT（選填）預設 smtp.gmail.com / 465
-
-狀態存在 data/track/notify_state.json（workflow 會一起 commit）。第一次執行只建立基準、不寄信，之後才比對。
-寄信失敗時不會更新狀態，下次執行會再試一次，不會漏通知。
+  EMAIL_USER / EMAIL_APP_PASSWORD / EMAIL_TO（多個用逗號）；REPORT_URL（選填，信裡附報表連結）
+狀態存在 data/track/notify_state.json（用來比對「和上次通知相比」的變化）；寄成功才更新，失敗下次再寄。
 """
 from __future__ import annotations
-import argparse, json, os, smtplib, ssl, sys
+import argparse, datetime as dt, json, os, re, smtplib, ssl, sys
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "docs" / "results.json"
 STATE = ROOT / "data" / "track" / "notify_state.json"
+ACTION_KINDS = ("enter", "add", "trim", "exit")
+DOT = "資料異常中：這個動作是以最後完整週計算，請先確認資料更新正常再下單。"
 
 
-# ---------- 判斷要通知什麼 ----------
+# ---------- 整理這週的資料 ----------
+def _plain(h): return unescape(re.sub(r"<[^>]+>", "", h or ""))
+
+
+def _next_day(week: str) -> str:
+    d = dt.date.fromisoformat(week) + dt.timedelta(days=1)
+    while d.weekday() >= 5: d += dt.timedelta(days=1)
+    return d.isoformat() + "（遇休市順延）"
+
+
 def snapshot(res: dict) -> dict:
     st, cu, ph = res["strategy"], res["current"], res.get("phase") or {}
     wk = (res["meta"].get("fresh") or {}).get("week") or {}
+    x = ((res.get("shadow") or {}).get("checks") or {}).get("exec") or {}
     near = (st["held"] and st["bull_now"] - st["exit_max"] <= 1) or ((not st["held"]) and st["need_entry"] - st["bull_now"] <= 1)
     return dict(week=cu["date"], held=bool(st["held"]), phase=ph.get("state"), near=bool(near),
                 score=cu["score"], bull=st["bull_now"], n=st["n_now"], entry=st["entry"], exit=st["exit"],
                 need_entry=st["need_entry"], exit_max=st["exit_max"], since=st.get("since"),
-                data_issue=(f"gap:{wk.get('week_end')}" if wk.get("status") == "gap" else
-                            "stale" if res["meta"].get("stale") else None),
-                data_reason=(wk.get("reason") if wk.get("status") == "gap" else res["meta"].get("error")))
+                exec_exposure=x.get("exposure"), exec_label=x.get("label"),
+                data_issue=(f"gap:{wk.get('week_end')}" if wk.get("status") == "gap" else "stale" if res["meta"].get("stale") else None),
+                data_reason=(wk.get("reason") if wk.get("status") == "gap" else res["meta"].get("error")),
+                week_status=wk.get("status"))
 
 
-def diff(prev: dict, cur: dict) -> list:
-    ev = []
+def changes(prev, cur) -> list:
+    """和上次通知相比的變化（階段轉換、接近門檻、主策略進出、資料異常）。"""
+    if not prev: return ["這是第一封通知，之後會列出和上次相比的變化。"]
+    out = []
     if cur["held"] != prev.get("held"):
-        if cur["held"]:
-            ev.append(("進場訊號", f"主策略轉為「持有」：週 {cur['week']} 分數 {cur['score']:.0f} ≥ {cur['entry']}（偏多 {cur['bull']}/{cur['n']} 顆）。"
-                                   "回測假設在訊號週收盤後的下一個交易日收盤成交。"))
-        else:
-            ev.append(("出場訊號", f"主策略轉為「空手」：週 {cur['week']} 分數 {cur['score']:.0f} < {cur['exit']}（偏多 {cur['bull']}/{cur['n']} 顆）。"
-                                   "回測假設在訊號週收盤後的下一個交易日收盤成交。"))
+        out.append(f"主策略轉為「{'持有' if cur['held'] else '空手'}」（分數 {cur['score']:.0f}，進 ≥{cur['entry']}／出 <{cur['exit']}）。")
     if cur["phase"] and cur["phase"] != prev.get("phase"):
-        ev.append(("階段轉換", f"牛熊階段：{prev.get('phase') or '—'} → {cur['phase']}（週 {cur['week']}，2 週確認後）。階段僅供顯示，不參與進出場。"))
+        out.append(f"牛熊階段：{prev.get('phase') or '—'} → {cur['phase']}（2 週確認後；階段僅供顯示，不參與進出場）。")
     if cur["near"] and not prev.get("near") and cur["held"] == prev.get("held"):
-        if cur["held"]:
-            ev.append(("接近出場門檻", f"持有中，偏多只剩 {cur['bull']} 顆（≤{cur['exit_max']} 顆就出場，分數 <{cur['exit']}）。這只是預警。"))
-        else:
-            ev.append(("接近進場門檻", f"空手中，偏多已有 {cur['bull']} 顆（要 {cur['need_entry']} 顆才進場，分數 ≥{cur['entry']}）。這只是預警。"))
+        out.append((f"接近出場門檻：持有中，偏多只剩 {cur['bull']} 顆（≤{cur['exit_max']} 顆就出場）。" if cur["held"]
+                    else f"接近進場門檻：空手中，偏多已有 {cur['bull']} 顆（要 {cur['need_entry']} 顆才進場）。"))
+    if prev.get("exec_exposure") is not None and cur.get("exec_exposure") is not None and abs(cur["exec_exposure"] - prev["exec_exposure"]) > 1e-9:
+        out.append(f"執行艙位 {prev['exec_exposure']*100:.0f}% → {cur['exec_exposure']*100:.0f}%。")
     if cur["data_issue"] and cur["data_issue"] != prev.get("data_issue"):
-        ev.append(("資料異常", (cur.get("data_reason") or "資料更新有問題") + "　報表已改用最後一個完整週，請檢查資料抓取。"))
-    return ev
+        out.append("資料異常：" + (cur.get("data_reason") or "資料更新有問題") + "　報表已改用最後一個完整週。")
+    return out or ["和上次通知相比沒有新的變化。"]
 
 
-# ---------- 寄信 ----------
-def build_mail(events: list, cur: dict | None, url: str):
-    head = events[0][0] if len(events) == 1 else f"{len(events)} 項通知"
-    subj = f"[半導體牛熊] {head}" + (f"｜分數 {cur['score']:.0f}（{cur['week']}）" if cur else "")
-    lines = [f"■ {t}\n  {m}" for t, m in events]
-    if cur:
-        lines.append(f"\n目前：{'持有' if cur['held'] else '空手'}｜分數 {cur['score']:.0f}｜偏多 {cur['bull']}/{cur['n']}｜階段 {cur['phase'] or '—'}｜資料週 {cur['week']}")
-    if url:
-        lines.append(f"\n完整報表：{url}")
-    text = "\n".join(lines)
+# ---------- 組信 ----------
+def build_report(res: dict, cur: dict, prev, url: str, manual: bool):
+    x = ((res.get("shadow") or {}).get("checks") or {}).get("exec")
+    wkst = cur.get("week_status")
+    kind = (x or {}).get("action", {}).get("k")
+    act = (x or {}).get("action", {}).get("t") or ("續抱" if cur["held"] else "維持空手")
+    tag = "資料異常" if cur["data_issue"] else ("本週動作" if kind in ACTION_KINDS else "週報")
+    pos = f"{x['exposure']*100:.0f}%" if x else ("100%" if cur["held"] else "0%")
+    subj = f"[半導體牛熊] 【{tag}】{cur['week']}｜{act}｜艙位 {pos}｜分數 {cur['score']:.0f}" + ("（手動）" if manual else "")
+    now = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=8)).strftime("%Y-%m-%d %H:%M")
+    L, H = [], []                                   # 純文字、HTML
+    def sec(title, lines, htmls=None):
+        L.append(f"\n■ {title}"); L.extend("  " + l for l in lines)
+        H.append(f"<h4 style='margin:16px 0 6px;color:#1d2530'>{escape(title)}</h4>" + "".join(f"<div style='margin:3px 0'>{h}</div>" for h in (htmls or [escape(l) for l in lines])))
+    if cur["data_issue"]:
+        sec("⚠ 資料異常", [cur.get("data_reason") or "資料更新有問題", "報表已改用最後一個完整週；請檢查資料抓取（Actions 紀錄）。"])
+    if x:
+        color = {"enter": "#d1453b", "add": "#c8602a", "trim": "#b8860b", "exit": "#2e9e5b"}.get(kind, "#5b6b7f")
+        sec("本週動作", [f"{act}", f"目前艙位：{pos}（{x['label']}）；前一週 {x['prev']*100:.0f}%" + (f"；本輪自 {x['since']} 起" if x.get("since") else ""),
+                         (DOT if (cur["data_issue"] and kind in ACTION_KINDS) else f"成交時點：{_next_day(cur['week'])} 收盤（回測假設）" if kind in ACTION_KINDS else "不需要下單。")]
+            + ([f"停損價（看費半 SOX 週收盤）：{x['stop_px']:,.0f}"] if x.get("stop_px") else []),
+            [f"<div style='font-size:20px;font-weight:700;color:{color}'>{escape(act)}</div>", f"目前艙位 <b>{pos}</b>（{escape(x['label'])}）；前一週 {x['prev']*100:.0f}%" + (f"；本輪自 {x['since']} 起" if x.get("since") else ""),
+             (escape(DOT) if (cur["data_issue"] and kind in ACTION_KINDS) else f"成交時點：<b>{escape(_next_day(cur['week']))}</b> 收盤（回測假設）" if kind in ACTION_KINDS else "不需要下單。")]
+            + ([f"停損價（看費半 SOX 週收盤）：<b>{x['stop_px']:,.0f}</b>"] if x.get("stop_px") else []))
+        if x["alerts"]:
+            sec("提醒", [_plain(a) for a in x["alerts"]], x["alerts"])
+    st_lines = [f"主策略(80/45)：{'持有' if cur['held'] else '空手'}｜分數 {cur['score']:.0f}｜偏多 {cur['bull']}/{cur['n']}（進場需 ≥{cur['need_entry']} 顆、出場於 ≤{cur['exit_max']} 顆）｜階段 {cur['phase'] or '—'}",
+                "資料週：" + cur["week"] + {"partial": "（最新一週尚未收完，以最後完整週為準；週五美股收盤後才會有新的動作）", "gap": "（價格缺漏，以最後完整週為準）"}.get(wkst, "")]
+    sec("目前狀態", st_lines)
+    sec("和上次通知相比", changes(prev, cur))
+    if x:
+        sec("探單與 MA30 條件進度", [f"{t['name']}｜{'啟用中' if t['on'] else '未啟用'}｜{_plain(t['detail'])}" for t in x["legs_table"]])
+        if x["events"]:
+            sec("最近艙位變化", [f"{e['date']}　{e['text']}（{e['frm']*100:.0f}% → {e['to']*100:.0f}%）" for e in x["events"][-5:][::-1]])
+    L.append(f"\n執行方式：{'手動執行' if manual else '排程自動'}｜產生時間 {now}（台北）" + (f"\n完整報表：{url}" if url else ""))
+    H.append(f"<p style='color:#777;font-size:12px;margin-top:16px'>執行方式：{'手動執行' if manual else '排程自動'}｜產生時間 {now}（台北）</p>" + (f"<p><a href='{escape(url)}'>開啟完整報表</a></p>" if url else ""))
+    html = f"<div style='font-family:-apple-system,Segoe UI,Noto Sans TC,sans-serif;max-width:680px;font-size:14px;line-height:1.55'><h3 style='margin:0 0 4px'>{escape(subj)}</h3>{''.join(H)}<p style='color:#999;font-size:12px'>半導體牛熊預判模型自動通知｜混合探單＋MA30 為主要執行策略；參數是看過歷史後挑的，僅供參考，非投資建議</p></div>"
+    return subj, "\n".join(L), html
+
+
+def build_mail(events: list, cur, url: str):
+    """簡單通知（測試信、更新失敗警示）。"""
+    subj = f"[半導體牛熊] {events[0][0]}"
+    text = "\n".join(f"■ {t}\n  {m}" for t, m in events) + (f"\n\n完整報表：{url}" if url else "")
     rows = "".join(f"<tr><td style='padding:8px 12px;font-weight:700;white-space:nowrap;vertical-align:top'>{escape(t)}</td><td style='padding:8px 12px'>{escape(m)}</td></tr>" for t, m in events)
-    foot = (f"<p style='color:#555'>目前：<b>{'持有' if cur['held'] else '空手'}</b>｜分數 <b>{cur['score']:.0f}</b>｜偏多 {cur['bull']}/{cur['n']}｜階段 {escape(str(cur['phase'] or '—'))}｜資料週 {cur['week']}</p>" if cur else "")
-    link = f"<p><a href='{escape(url)}'>開啟完整報表</a></p>" if url else ""
-    html = f"<div style='font-family:-apple-system,Segoe UI,Noto Sans TC,sans-serif;max-width:640px'><h3 style='margin:0 0 8px'>{escape(subj)}</h3><table style='border-collapse:collapse;border:1px solid #ddd'>{rows}</table>{foot}{link}<p style='color:#999;font-size:12px'>半導體牛熊預判模型自動通知｜僅供參考，非投資建議</p></div>"
-    return subj, text, html
+    return subj, text, f"<div style='font-family:-apple-system,Segoe UI,Noto Sans TC,sans-serif;max-width:640px'><h3>{escape(subj)}</h3><table style='border-collapse:collapse;border:1px solid #ddd'>{rows}</table></div>"
 
 
 def send(subj: str, text: str, html: str):
@@ -104,9 +143,10 @@ def main():
     ap.add_argument("--alert", default=None)
     a = ap.parse_args()
     url = os.environ.get("REPORT_URL", "")
+    manual = os.environ.get("GITHUB_EVENT_NAME", "") == "workflow_dispatch" or os.environ.get("NOTIFY_MANUAL") == "1"
 
     if a.test:
-        s, t, h = build_mail([("測試信", "Email 通知設定成功。之後只有在進出場訊號、階段轉換或資料異常時才會寄信。")], None, url)
+        s, t, h = build_mail([("測試信", "Email 通知設定成功。之後每次執行（週五自動、手動 Run workflow）都會寄一封本週狀況信。")], None, url)
         send(s, t, h); print("測試信已寄出"); return
     if a.alert is not None:
         s, t, h = build_mail([("更新失敗", a.alert)], None, url)
@@ -119,22 +159,12 @@ def main():
     cur = snapshot(res)
     sp = Path(a.state)
     prev = json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else None
-    if prev is None:
-        print("第一次執行：只建立基準，不寄信。", {k: cur[k] for k in ("week", "held", "phase")})
-        if not a.dry_run:
-            sp.parent.mkdir(parents=True, exist_ok=True); sp.write_text(json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8")
-        return
-    ev = diff(prev, cur)
-    if not ev:
-        print("無變化，不寄信。", {k: cur[k] for k in ("week", "held", "phase")})
-        if not a.dry_run and cur != prev:
-            sp.write_text(json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8")     # 靜默更新（例如分數變動但沒跨門檻）
-        return
-    s, t, h = build_mail(ev, cur, url)
-    print(t)
+    s, t, h = build_report(res, cur, prev, url, manual)
+    print(s); print(t)
     if a.dry_run:
         return
     send(s, t, h)
+    sp.parent.mkdir(parents=True, exist_ok=True)
     sp.write_text(json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8")            # 寄成功才更新；失敗會留到下次再寄
     print("已寄出：", s)
 

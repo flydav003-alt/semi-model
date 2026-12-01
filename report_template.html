@@ -304,13 +304,25 @@ ${lab('固定 26 週後，所處階段的分布')}
 <div class="scroll"><table class="stat">${hd('目前階段')}</tr>${ar('26')}</table></div>
 <div class="note">只用 2 週確認後的階段。每個階段只有約 20～30 段，單格差一兩次就差 5～10 個百分點，請看大方向，不要當精確機率；2013 年後樣本更少（多數階段 3～10 段）。階段是依回撤／MA30／分數的規則事後定義，不是獨立預測，因此「牛-主升不直接轉熊」有一部分來自定義本身。持續週數不含尚未結束的目前階段。</div></div></details>`})()}</div>`}
 
+function execCard(){const X=R.shadow&&R.shadow.checks&&R.shadow.checks.exec;if(!X)return '';
+const rows=R.shadow.rows,kc={enter:'var(--up)',add:'#c8602a',trim:'#b8860b',exit:'var(--dn)',hold:'var(--ok)',flat:'var(--slate)'}[X.action.k]||'var(--ink)',SS_=R.strategy||{};
+const ev=X.events.slice().reverse().map(e=>`<tr><td class="l">${e.date}</td><td class="l" style="white-space:normal">${e.text}</td><td>${pct(e.frm,0)} → <b>${pct(e.to,0)}</b></td></tr>`).join('');
+const lg=X.legs_table.map(t=>`<tr><td class="l"><b>${t.name}</b></td><td class="l">${t.on?'<span class="pos">● 啟用中</span>':'○ 未啟用'}</td><td class="l" style="white-space:normal">${t.detail}</td></tr>`).join('');
+const pf=k=>{const r=rows.find(x=>x.key===k);return r?`<tr${k==='S8'?' style="font-weight:700;background:#f7f1e3"':''}><td class="l">${r.name}</td><td>${pct(r.cagr,1)}</td><td>${num(r.sharpe,2)}</td><td>${pct(r.mdd,1)}</td><td>${pct(r.since05,1)}</td><td>${pct(r.oos,1)}</td></tr>`:''};
+return `<div class="card"><span class="eyebrow">主要執行策略</span><h2>混合探單＋MA30 減倉：目前艙位 <span style="color:${kc}">${pct(X.exposure,0)}（${X.label}）</span></h2>
+<div class="sub" style="margin-bottom:8px">本週動作（${X.asof} 這週訊號，下一個交易日收盤成交）：<b style="color:${kc}">${X.action.t}</b>${X.since?`｜本輪自 ${X.since} 起`:''}</div>
+<div class="note" style="margin:0 0 10px">規則：主策略空手時，築底探單、牛初探單<b>誰先觸發誰先吃 50%</b>；另一個探單或主策略分數 ≥${SS_.entry} 出現就<b>補滿 100%</b>；主策略確認後分數 &lt;${SS_.exit} 全數出清（探單階段不套 ${SS_.exit} 出場）；確認後週收盤跌破 MA30 減到 50%、站回加回全倉。</div>
+<div class="scroll"><table class="stat"><tr><th class="l">部位來源</th><th class="l">狀態</th><th class="l">目前條件</th></tr>${lg}</table></div>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">最近艙位變化（共 ${X.n_events} 筆事件）</summary><div class="scroll" style="margin-top:8px"><table class="stat"><tr><th class="l">週</th><th class="l">動作</th><th>艙位</th></tr>${ev}</table></div></details>
+<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">回測對照（SOX 1994～，真 T+1、單邊 10bp）</summary><div class="scroll" style="margin-top:8px"><table class="stat"><tr><th class="l">策略</th><th>年化</th><th>Sharpe</th><th>最大回撤</th><th>2005後</th><th>2020後</th></tr>${pf('main')}${pf('S1')}${pf('S5')}${pf('S6')}${pf('S7')}${pf('S8')}</table></div>
+<div class="note">參數與規則是看過歷史後挑的：築底探單歷史只有 6 筆、全在 2009 年以前，2013 年後優勢主要來自牛初探單與 MA30 的回撤改善（2013 後、2020 後年化並沒有比主策略高很多）。請以之後的真實紀錄（驗證紀錄新增「混合」欄）為準。</div></details></div>`}
 function shadowCard(){const SH=R.shadow;if(!SH)return '';
 const ex=r=>r.key==='bh'?'—':(r.exposure>=1?'全倉':r.exposure<=0?'空手':pct(r.exposure,0));
 const live=SH.rows.filter(r=>r.key!=='bh').map(r=>{const me=r.key==='main';return `<tr${me?' style="font-weight:700;background:#f7f1e3"':''}><td class="l">${r.name}</td><td>${ex(r)}</td><td class="l sub" style="white-space:normal">${r.why||''}</td></tr>`}).join('');
 const rows=SH.rows.map(r=>{const me=r.key==='main';return `<tr${me?' style="font-weight:700;background:#f7f1e3"':''}><td class="l">${r.name}${r.desc?`<div class="sub" style="white-space:normal;font-weight:400;max-width:420px">${r.desc}</div>`:''}</td><td class="${cls(r.cagr)}">${pct(r.cagr)}</td><td>${num(r.sharpe)}</td><td class="neg">${pct(r.mdd,0)}</td><td>${pct(r.in_mkt,0)}</td><td>${r.trades}</td><td class="${cls(r.since05)}">${pct(r.since05)}</td><td class="${cls(r.oos)}">${pct(r.oos)}</td></tr>`}).join('');
-return `<div class="card"><h2>影子策略（只追蹤，不參與實際操作）</h2><table class="stat"><tr><th class="l">策略</th><th>目前曝險</th><th class="l">原因（${SH.asof} 這週訊號）</th></tr>${live}</table>
+return `<div class="card"><h2>策略對照（主要執行＝混合探單＋MA30 減倉；其餘為影子策略，只追蹤）</h2><table class="stat"><tr><th class="l">策略</th><th>目前曝險</th><th class="l">原因（${SH.asof} 這週訊號）</th></tr>${live}</table>
 <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">歷史回測對照（固定數據，需要時展開）</summary><div class="scroll" style="margin-top:8px"><table class="stat"><tr><th class="l">策略</th><th>年化</th><th>Sharpe</th><th>最大回撤</th><th>在場比例</th><th>交易次數</th><th>2005起年化</th><th>2020起年化</th></tr>${rows}</table></div><div class="note">${SH.note}（單邊成本 10bp，真 T+1 成交。）</div></details></div>`}
-function posInfo(){const K=R.shadow&&R.shadow.checks,S=R.strategy;if(!K||!S)return null;const held=S.held,m=K.ma30||{},Pb=K.probe,Bt=K.bottom;
+function posInfo(){const K=R.shadow&&R.shadow.checks,S=R.strategy;if(!K||!S)return null;const held=S.held,m=K.ma30||{},Pb=K.probe,Bt=K.bottom;if(K.exec)return{p:K.exec.exposure,t:K.exec.label};
  if(held){const e=m.exposure!=null?m.exposure:1;return (e>0&&e<1)?{p:e,t:'MA30 減倉中'}:{p:1,t:'全倉'}}
  const pr=[Pb&&Pb.active?'牛初探單':null,Bt&&Bt.active?'築底探單':null].filter(x=>x);return pr.length?{p:0.5,t:pr.join('、')+'（探單；主策略分數 ≥'+S.entry+' 再補到 100%）'}:{p:0,t:'空手'}}
 function probeHistCard(){const K=R.shadow&&R.shadow.checks;if(!K||(!K.probe&&!K.bottom))return '';
@@ -353,7 +365,7 @@ if(K){const a=K.range,m=K.ma30||{};const ENT=S.entry;
  [['牛初探單',Pb],['築底探單',Bt]].forEach(([nm,X])=>{if(!X)return;const L=X.last_exit,rt=L?(L.ret>=0?'+':'')+pct(L.ret,1):'';
   if(X.converted_now&&L)AL.push(`<b>${nm}轉全倉</b>：主策略分數 ≥${S.entry} 本週進場，請把 ${pct(X.P.size,0)} 的探單部位 <b>補到 100%</b>（下一個交易日收盤成交）。這筆探單 ${L.entry} 進場（進場價 ${Math.round(L.entry_px).toLocaleString()}），至今 ${rt}。`);
   if(X.stopped_now&&L)AL.push(`<b>${nm}已停損出場</b>：週收盤 ${Math.round(L.exit_px).toLocaleString()} 跌破進場價 ${Math.round(L.entry_px).toLocaleString()} 的 -${pct(X.P.stop,0)} 停損線，這筆探單 ${rt}。建議把探單部位 <b>出清</b>（下一個交易日收盤成交），回到空手。`);});}
-const alertBox=AL.length?`<div class="alertbox"><div class="ah">附加條款提醒（${nCn}項附加條款中有項目成立；影子策略，供參考，主策略規則不變）</div>${AL.map(t=>`<div>${wn} ${t}</div>`).join('')}</div>`:'';
+if(K&&K.exec){AL=AL.filter(t=>!/^<b>(① MA30|牛初探單|築底探單)/.test(t));K.exec.alerts.slice().reverse().forEach(t=>AL.unshift(t))}const alertBox=AL.length?`<div class="alertbox"><div class="ah">${(K&&K.exec)?'執行提醒（主要執行策略：混合探單＋MA30 減倉；其餘為其他附加條款，僅供參考）':'附加條款提醒（'+nCn+'項附加條款中有項目成立；影子策略，供參考，主策略規則不變）'}</div>${AL.map(t=>`<div>${wn} ${t}</div>`).join('')}</div>`:'';
 const trsAll=(S.trades||[]).slice().reverse();const RT=[];let opT=null;
 trsAll.forEach(t=>{if(t.action==='進場')opT=t;else if(opT){RT.push({i:opT,o:t});opT=null}});
 const wkOf=(a,b)=>Math.max(1,Math.round((new Date(b)-new Date(a))/604800000));
@@ -425,7 +437,7 @@ const PHC2={'牛-主升':'var(--up)','牛-回檔':'var(--up2)','過渡':'var(--y
 const POS=posInfo()||{p:heldNow?1:0,t:heldNow?'全倉':'空手'};
 const tierOf=sc=>sc>=SS.entry?['bull','偏多']:sc<SS.exit?['bear','偏空']:['mid','中性'];
 // ── 下一個交易日要做什麼（由模型狀態推導，不新增任何規則）──
-function nextAction(){const S=R.strategy||{},K=(R.shadow&&R.shadow.checks)||{},m=K.ma30||{},Pb=K.probe,Bt=K.bottom,T0=(S.trades||[])[0];
+function nextAction(){const S=R.strategy||{},K=(R.shadow&&R.shadow.checks)||{},m=K.ma30||{},Pb=K.probe,Bt=K.bottom,T0=(S.trades||[])[0];if(K.exec)return K.exec.action;
  const conv=[['牛初探單',Pb],['築底探單',Bt]].find(x=>x[1]&&x[1].converted_now);
  if(T0&&!T0.fill_date)return T0.action==='進場'?(conv?{t:conv[0]+'轉全倉：把探單補到 100%',k:'add'}:{t:'全倉進場（分數 ≥'+S.entry+'）',k:'add'}):{t:'全部出清，回到空手（分數 <'+S.exit+'）',k:'exit'};
  for(const [nm,X] of [['牛初探單',Pb],['築底探單',Bt]]){if(X&&X.stopped_now)return{t:nm+'已停損：探單出清，回到空手',k:'exit'}}
@@ -475,7 +487,7 @@ function kindOf(a){return /出清/.test(a)?'exit':/減倉到/.test(a)?'trim':/�
 function twBody(){const m=twModel(),p=m.p,cash=1-p,ex=execDate(),K0=KIND[kindOf(m.act)];
  const prov=new Date(CU.date+'T00:00:00').getDay()!==5;
  const stopHtml=m.stop?`<div class="tw-c stop sp"><span class="tw-k">停損價（看費半 SOX 週收盤）</span><b>${Math.round(m.stop.px).toLocaleString()}</b>　<span class="sub">${m.stop.name}進場價 ${Math.round(m.stop.entry).toLocaleString()}，−${pct(m.stop.pct,0)}</span></div>`
- :m.nostop?`<div class="tw-c stop sp"><span class="tw-k">停損價</span>${m.nostop}<b>不設停損</b>，持有到主策略分數 ≥${SS.entry} 轉全倉。</div>`
+ :m.nostop?`<div class="tw-c stop sp"><span class="tw-k">停損價</span>${m.nostop}<b>不設停損</b>，持有到另一個探單出現或主策略分數 ≥${SS.entry} 補到 100%。</div>`
  :`<div class="tw-c stop sp"><span class="tw-k">停損價</span><span class="sub">目前沒有探單部位，沒有停損價；主策略靠分數 &lt;${SS.exit} 出場。</span></div>`;
  return `<div class="tw-head"><span class="eyebrow" style="--c:#1f3f66">台股執行</span><h2>下週一收盤要做什麼</h2></div>
 <div class="tw-g"><div class="tw-act" style="--kc:${K0.c}"><div class="ex">執行日 <b>${FMTD(ex)}（週一）收盤</b></div><div><span class="tw-k">動作</span><div class="kind"><span class="ic">${K0.i}</span><span class="kt">${K0.t}</span></div></div><div class="ad">${m.act}</div></div>
@@ -483,7 +495,7 @@ function twBody(){const m=twModel(),p=m.p,cash=1-p,ex=execDate(),K0=KIND[kindOf(
 <div class="tw-c"><span class="nm"><i style="background:#1f3f66"></i>正2 00631L</span><span class="v">${pct(p,0)}</span><span class="s">2 倍・有效曝險 ${pct(p*2,0)}</span></div><div class="tw-c"><span class="nm"><i style="background:#E8E1CF"></i>現金</span><span class="v">${pct(cash,0)}</span><span class="s">占總資金</span></div>${stopHtml}</div></div>
 ${prov?`<div class="tw-warn">⚠ 資料日 ${CU.date} 不是週五：週訊號以週五收盤為準，價格更新到週五、重新產生報告後，上面的動作才算正式指令。</div>`:''}`}
 const TWP=`<div class="card tw" id="twPanel"><div id="twBody">${twBody()}</div></div>`;
-h+=SECT('s-now','今日判讀')+FRESHH+WARNH+DECISION+TWP;
+h+=SECT('s-now','今日判讀')+FRESHH+WARNH+DECISION+TWP+execCard();
 h+=phaseCard();
 h+='</section>'+SECT('s-sig','訊號與歷史分布');
 h+=`<div class="card"><span class="eyebrow">四層燈號</span><h2>各看什麼、現在各訊號的狀態</h2><div class="lgrid">${LAYERS.map(l=>layerCard(...l)).join('')}</div>
@@ -516,11 +528,11 @@ h+='</section>'+SECT('s-track','追蹤紀錄');
 const TR=R.track;
 if(TR){const sm=TR.summary||{};const hz=['4','8','12','26'];
 const rows=hz.map(k=>{const s=sm[k]||{};const few=s.n<8;return `<tr><td>${k} 週</td><td>${s.n}</td><td>${s.hit==null?'—':pct(s.hit,0)}</td><td>${s.pred==null?'—':pct(s.pred,0)}</td><td class="${cls(s.mean_ret)}">${pct(s.mean_ret)}</td><td class="l">${s.n===0?'尚無到期紀錄':few?'樣本太少，不要下結論':'可開始對照'}</td></tr>`}).join('');
-const rec=(TR.rows||[]).map(r=>`<tr><td>${r.asof}${r.provisional?' <span class="tag weak" title="該週尚未收盤，之後會被正式紀錄覆蓋，不進結算">暫定</span>':''}</td><td>${r.grade}</td><td>${num(r.score,0)}</td><td>${r.pattern}</td><td>${r.cred||'—'}</td><td>${r.pred_win12==null?'—':pct(r.pred_win12,0)}</td>${hz.map(k=>{const v=r.real[k];return v==null?`<td class="sub">待結算<br>${r.due[k]}</td>`:`<td class="${cls(v)}">${pct(v)}</td>`}).join('')}</tr>`).join('');
+const rec=(TR.rows||[]).map(r=>`<tr><td>${r.asof}${r.provisional?' <span class="tag weak" title="該週尚未收盤，之後會被正式紀錄覆蓋，不進結算">暫定</span>':''}</td><td>${r.grade}</td><td>${num(r.score,0)}</td><td>${r.pattern}</td><td>${r.cred||'—'}</td><td>${r.exec_exposure==null?'<span class="sub">—</span>':pct(r.exec_exposure,0)+'<br><span class="sub">'+(r.exec_action||'')+'</span>'}</td><td>${r.pred_win12==null?'—':pct(r.pred_win12,0)}</td>${hz.map(k=>{const v=r.real[k];return v==null?`<td class="sub">待結算<br>${r.due[k]}</td>`:`<td class="${cls(v)}">${pct(v)}</td>`}).join('')}</tr>`).join('');
 h+=`<div class="card"><h2>驗證紀錄（每週存檔、事後對照的真實樣本外證據）</h2>
 <div class="sub" style="margin-bottom:8px">已存 <b>${TR.n}</b> 週正式紀錄（${TR.first||'—'} ～ ${TR.last||'—'}）${TR.n_provisional?`，另有 ${TR.n_provisional} 筆「暫定」（該週尚未收盤，不進結算）`:''}。每週只留一筆，同一週重跑會覆蓋。每次更新把當時的分數與歷史分布預測寫入 data/track/predictions.jsonl，滿 4/8/12/26 週後用實際 SOX 報酬結算。</div>
 ${hz.every(q=>((sm[q]||{}).n||0)===0)?`<div class="note" style="margin:0 0 10px">尚無到期紀錄：最早的 4 週結算日是 <b>${((TR.rows||[])[0]||{due:{}}).due['4']||'—'}</b>，之後這裡才會開始對照預測與實際。</div>`:`<div class="scroll"><table><tr><th>期間</th><th>已結算筆數</th><th>實際上漲比例</th><th>當時預測上漲機率(平均)</th><th>實際平均報酬</th><th class="l">判讀</th></tr>${rows}</table></div>`}
-<div class="scroll" style="margin-top:10px"><table><tr><th>資料日</th><th>分級</th><th>分數</th><th>燈號</th><th>可信度</th><th>預測12週上漲機率</th><th>4週實際</th><th>8週實際</th><th>12週實際</th><th>26週實際</th></tr>${rec}</table></div>
+<div class="scroll" style="margin-top:10px"><table><tr><th>資料日</th><th>分級</th><th>分數</th><th>燈號</th><th>可信度</th><th>執行策略艙位（混合＋MA30）</th><th>預測12週上漲機率</th><th>4週實際</th><th>8週實際</th><th>12週實際</th><th>26週實際</th></tr>${rec}</table></div>
 <div class="note">刻意不做歷史回補：回補的分數是事後用已知參數重算的，不算樣本外。實際上漲比例要和「當時預測上漲機率」對照，兩者長期接近才代表機率校準；筆數 &lt;8 時任何差距都可能只是運氣。</div></div>`;}
 
 // 圖表

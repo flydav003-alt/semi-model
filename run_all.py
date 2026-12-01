@@ -305,7 +305,9 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
         data.warnings.append(f"階段標籤計算失敗：{type(e).__name__}: {e}")
     try:                                   # 影子策略（只追蹤，不影響主策略）
         shadow = SH.compute(score, raw, sox, wd, e_main, t0)
-        cur["shadow"] = {r_["key"]: r_["exposure"] for r_ in shadow["rows"] if r_["key"] in ("main", "S1", "S2", "S4", "S5", "S6")}
+        cur["shadow"] = {r_["key"]: r_["exposure"] for r_ in shadow["rows"] if r_["key"] in ("main", "S1", "S2", "S4", "S5", "S6", "S7", "S8")}
+        _x = shadow["checks"]["exec"]
+        cur["exec"] = dict(exposure=_x["exposure"], label=_x["label"], action=_x["action"]["t"], kind=_x["action"]["k"], legs=_x["legs"])
     except Exception as e:  # noqa
         shadow = None
         data.warnings.append(f"影子策略計算失敗：{type(e).__name__}: {e}")
