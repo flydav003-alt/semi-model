@@ -401,6 +401,15 @@ def compute(score, raw, sox, wd, e_main, t0, twii=None):
         bo = raw["D1_breadth"].shift(PROBE["lag"]).iloc[-1]
         db = float(raw["D1_breadth"].iloc[-1] - bo) if pd.notna(bo) else None
     ex = _exec_block(wd, mainv, a_sl, b_sl, exps["S8"].values, cs, dd, why, pr_state or {}, bt_state, db, wn, sc)
+    def _hist(px):
+        if px is None or len(px.dropna()) < 400: return None
+        px = px.dropna(); st = max(exps["S8"].index[0], px.index[0])
+        cg = lambda n: float((1 + n).prod() ** (252 / len(n)) - 1)
+        md = lambda n: float(((1 + n).cumprod() / (1 + n).cumprod().cummax() - 1).min())
+        net, _ = A.backtest(px, A.weekly_to_daily(exps["S8"], px.index), C.MAIN_COST, start=st)
+        bh, _ = A.backtest(px, pd.Series(1.0, index=px.index), C.MAIN_COST, start=st)
+        return dict(start=str(st.date()), cagr=cg(net), mdd=md(net), bh_cagr=cg(bh), bh_mdd=md(bh))
+    ex["hist"] = dict(sox=_hist(sox), tw=_hist(twii))
     ex["cycles"] = _cycles(ex["all_events"], sox, (twii.dropna() if twii is not None else None))
     checks["exec"] = ex
     why["S8"] = f"{ex['label']}｜本週動作：{ex['action']['t']}"
