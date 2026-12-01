@@ -11,6 +11,9 @@
  "need_entry": 15,
  "exit_max": 8,
  "since": "2026-10-16",
+ "exec_exposure": 0.0,
+ "exec_label": "空手",
  "data_issue": null,
- "data_reason": null
+ "data_reason": null,
+ "week_status": "partial"
 }
