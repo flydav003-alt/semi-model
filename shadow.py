@@ -251,9 +251,11 @@ def _cycles(ev, sox, twii=None):
             r_t = (c["eq_t"] * (1 + c["e"] * (lt / c["pt"] - 1)) - 1) if (c["tw_ok"] and lt is not None and c["pt"] is not None) else None
         f0, f1 = c["rows"][0], c["rows"][-1]
         bh_s = ((f1["px_s"] if not open_ else float(sox.iloc[-1])) / f0["px_s"] - 1) if f0["px_s"] else None
+        l_t = (float(twii.asof(last_d)) if twii is not None and pd.notna(twii.asof(last_d)) else None) if open_ else f1["px_t"]
+        bh_t = (l_t / f0["px_t"] - 1) if (l_t is not None and f0["px_t"]) else None
         weeks = int(round((pd.Timestamp(f1["date"] if not open_ else str(last_d.date())) - pd.Timestamp(f0["date"])).days / 7))
         out.append(dict(start=c["start"], end=c["end"], open=open_, weeks=weeks, peak=c["peak"], ret_s=float(r_s), ret_t=(float(r_t) if r_t is not None else None),
-                        bh_s=(float(bh_s) if bh_s is not None else None), exp_now=float(c["e"]), px_now_s=float(sox.iloc[-1]), rows=c["rows"]))
+                        bh_s=(float(bh_s) if bh_s is not None else None), bh_t=(float(bh_t) if bh_t is not None else None), exp_now=float(c["e"]), px_now_s=float(sox.iloc[-1]), rows=c["rows"]))
     return out
 
 
