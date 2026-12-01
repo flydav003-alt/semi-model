@@ -133,18 +133,19 @@ def _exec_block(wd, mainv, a_sl, b_sl, s8, cs, dd, why, pr_state, bt_state, db, 
     def legs_at(i):
         return {nm for nm, on in (("築底", b_sl[i] > 0), ("牛初", a_sl[i] > 0), ("主策略", bool(mainv[i]))) if on}
     def add(i, kind, src, frm, to):
-        T = {"enter50": f"以 50% 探單（{src}）", "enter100": f"全倉進場（主策略分數 ≥{ENT:.0f}）",
+        T = {"enter50": f"以 50% 探單（{src}）", "enter100": f"全倉進場（{src}）",
              "fill": f"補到 100%：{src}出現，把剩下的 50% 投入", "readd": "把減掉的部位加回全倉（週收盤站回 MA30）",
              "trim": "減倉到 50%（週收盤跌破 MA30）", "stop": "減倉到 50%（牛初探單已停損，保留築底探單 50%）",
-             "exit": f"全部出清，回到空手（{src}）"}
+             "exit": f"全部出清，回到空手（{src}）",
+             "handoff": f"主策略出清（{src}），改由探單部位接手：{frm*100:.0f}% → {to*100:.0f}%"}
         ev.append(dict(date=str(wd[i].date()), kind=kind, src=src, frm=float(frm), to=float(to), text=T[kind]))
     for i in range(n):
         cur = float(s8[i]); L = legs_at(i); mprev = bool(mainv[i - 1]) if i else False
         if pe > 0 and mprev and not mainv[i]:
-            add(i, "exit", f"主策略分數 <{EXI:.0f}", pe, 0.0)
-            if cur > 0: add(i, "enter50", _join(L) + "探單", 0.0, cur)
+            if cur > 0: add(i, "handoff", f"分數 <{EXI:.0f}；{_join(L)}探單條件仍成立", pe, cur)
+            else: add(i, "exit", f"主策略分數 <{EXI:.0f}", pe, 0.0)
         elif pe == 0 and cur > 0:
-            if cur >= 1: add(i, "enter100", "主策略", pe, cur)
+            if cur >= 1: add(i, "enter100", f"主策略分數 ≥{ENT:.0f}" if mainv[i] else f"{_join(L)}探單同週觸發", pe, cur)
             else: add(i, "enter50", _join(L) + "探單", pe, cur)
         elif cur > pe + 1e-9:
             if mainv[i] and mprev: add(i, "readd", "站回MA30", pe, cur)
@@ -158,10 +159,8 @@ def _exec_block(wd, mainv, a_sl, b_sl, s8, cs, dd, why, pr_state, bt_state, db, 
     cur = float(s8[-1]); prev = float(s8[-2]) if n > 1 else 0.0; last = str(wd[-1].date()); L = legs_at(n - 1)
     wk = [e for e in ev if e["date"] == last]
     kinds = {e["kind"] for e in wk}
-    if "exit" in kinds and cur > 0:
-        e2 = [e for e in wk if e["kind"] == "enter50"][0]; at, ak = f"出清主策略部位，改持 50% 探單（{e2['src']}）", "exit"
-    elif wk:
-        e0 = wk[-1]; at = e0["text"]; ak = {"enter50": "enter", "enter100": "enter", "fill": "add", "readd": "add", "trim": "trim", "stop": "trim", "exit": "exit"}[e0["kind"]]
+    if wk:
+        e0 = wk[-1]; at = e0["text"]; ak = {"enter50": "enter", "enter100": "enter", "fill": "add", "readd": "add", "trim": "trim", "stop": "trim", "exit": "exit"}.get(e0["kind"]) or ("trim" if e0["to"] < e0["frm"] - 1e-9 else "add" if e0["to"] > e0["frm"] + 1e-9 else "hold")
     elif cur == 0: at, ak = "維持空手，不進場", "flat"
     elif cur >= 1: at, ak = "續抱，不動作", "hold"
     elif mainv[-1]: at, ak = "維持 50%（MA30 減倉中）", "hold"
@@ -185,13 +184,16 @@ def _exec_block(wd, mainv, a_sl, b_sl, s8, cs, dd, why, pr_state, bt_state, db, 
     for e in wk:
         k, src = e["kind"], e["src"]
         if k == "enter50": al.append(f"<b>探單進場 50%｜{src}</b>本週新觸發：" + "；".join(detail(x) for x in sorted(L - {"主策略"}, key=lambda z: _ORD[z])) + f"。建議先以 <b>50%</b> 進場{NX}，等另一個探單或主策略分數 ≥{ENT:.0f} 再補到 100%。")
-        elif k == "enter100": al.append(f"<b>全倉進場</b>：主策略分數 {score_now:.0f} ≥{ENT:.0f}{NX}。")
+        elif k == "enter100": al.append(f"<b>全倉進場</b>：主策略分數 {score_now:.0f} ≥{ENT:.0f}{NX}。" if mainv[-1] else f"<b>全倉進場</b>：{src}（兩個探單同一週觸發，依回測規則直接 100%）{NX}。")
         elif k == "fill": al.append(f"<b>補滿 100%｜{src}</b>：請把剩下的 50% 投入{NX}。" + ("；".join(detail(x) for x in sorted(L - {'主策略'}, key=lambda z: _ORD[z]) if x in src) if "探單" in src else ""))
         elif k == "readd": al.append(f"<b>MA30 站回</b>：週收盤站回MA30（距MA30 {ma30_w*100:+.0f}%），把先前減掉的 50% <b>加回全倉</b>{NX}。")
         elif k == "trim": al.append(f"<b>MA30 減倉</b>本週新觸發：週收盤跌破MA30（距MA30 {ma30_w*100:+.0f}%）。建議把持股減到 <b>50%</b>{NX}；剩下 50% 等分數 &lt;{EXI:.0f} 才出清，站回MA30 就加回全倉。")
         elif k == "stop": al.append(f"<b>牛初探單已停損</b>：減到 <b>{cur*100:.0f}%</b>（保留築底探單）{NX}。")
         elif k == "exit":
-            al.append(f"<b>主策略部位出清</b>：{src}；但探單條件仍成立，改持 <b>{cur*100:.0f}%</b> 探單{NX}。" if cur > 0 else f"<b>全部出清</b>：{src}。回到空手{NX}。")
+            al.append(f"<b>全部出清</b>：{src}。回到空手{NX}。")
+        elif k == "handoff":
+            d_ = e["to"] - e["frm"]
+            al.append(f"<b>主策略出清，探單接手</b>：{src}。艙位 {e['frm']*100:.0f}% → <b>{cur*100:.0f}%</b>" + ("（原本就是這個艙位，<b>不需要下單</b>）" if abs(d_) < 1e-9 else f"，{'賣出' if d_ < 0 else '買進'} {abs(d_)*100:.0f}%{NX}") + "。")
     if not wk:
         if cur > 0 and not mainv[-1]:
             parts = []
@@ -204,7 +206,7 @@ def _exec_block(wd, mainv, a_sl, b_sl, s8, cs, dd, why, pr_state, bt_state, db, 
            dict(name="主策略(80/45)", on=bool(mainv[-1]), detail=why.get("main", "")), dict(name="MA30 減倉", on=bool(mainv[-1] and cur < 1), detail=why.get("S1", ""))]
     stop_px = pr_state["entry_px"] * (1 - PROBE["stop"]) if ("牛初" in L and pr_state.get("entry_px")) else None
     return dict(name=DEFS[EXEC_KEY][0], exposure=cur, prev=prev, legs=sorted(L, key=lambda x: _ORD[x]), label=label, phase=ph, action=dict(t=at, k=ak),
-                changed=bool(wk), alerts=al, events=ev[-14:], n_events=len(ev), since=start if cur > 0 else None, legs_table=tbl,
+                changed=bool(wk), alerts=al, events=ev[-14:], n_events=len(ev), all_events=ev, exp_series={str(wd[i].date()): float(s8[i]) for i in range(n)}, since=start if cur > 0 else None, legs_table=tbl,
                 stop_px=stop_px, asof=last, week_events=wk)
 
 

@@ -43,7 +43,15 @@ def snapshot(res: dict) -> dict:
     wk = (res["meta"].get("fresh") or {}).get("week") or {}
     x = ((res.get("shadow") or {}).get("checks") or {}).get("exec") or {}
     near = (st["held"] and st["bull_now"] - st["exit_max"] <= 1) or ((not st["held"]) and st["need_entry"] - st["bull_now"] <= 1)
-    return dict(week=cu["date"], held=bool(st["held"]), phase=ph.get("state"), near=bool(near),
+    K = (res.get("shadow") or {}).get("checks") or {}
+    bt, pr, m3 = K.get("bottom") or {}, K.get("probe") or {}, K.get("ma30") or {}
+    # 探單「接近觸發」：空手、主策略未持有、該探單未啟用，且 3 個進場條件已滿足 2 個
+    n_b = sum(bool(bt.get(k)) for k in ("deep_ok", "age_ok", "prem_ok")) if bt else 0
+    n_p = sum(bool(pr.get(k)) for k in ("trig_now", "deep_ok", "dd_ok")) if pr else 0
+    near_b = bool(bt and not st["held"] and not bt.get("active") and n_b == 2)
+    near_p = bool(pr and not st["held"] and not pr.get("active") and n_p == 2)
+    near_ma = bool(st["held"] and m3.get("w30") is not None and 0 < m3["w30"] <= 0.03 and not m3.get("reduced"))   # 持有中、週收盤在 MA30 上方不到 3%
+    return dict(week=cu["date"], held=bool(st["held"]), phase=ph.get("state"), near=bool(near), near_b=near_b, near_p=near_p, near_ma=near_ma, ma30_dist=m3.get("w30"),
                 score=cu["score"], bull=st["bull_now"], n=st["n_now"], entry=st["entry"], exit=st["exit"],
                 need_entry=st["need_entry"], exit_max=st["exit_max"], since=st.get("since"),
                 exec_exposure=x.get("exposure"), exec_label=x.get("label"),
@@ -63,6 +71,9 @@ def changes(prev, cur) -> list:
     if cur["near"] and not prev.get("near") and cur["held"] == prev.get("held"):
         out.append((f"接近出場門檻：持有中，偏多只剩 {cur['bull']} 顆（≤{cur['exit_max']} 顆就出場）。" if cur["held"]
                     else f"接近進場門檻：空手中，偏多已有 {cur['bull']} 顆（要 {cur['need_entry']} 顆才進場）。"))
+    if cur.get("near_b") and not prev.get("near_b"): out.append("接近觸發：築底探單 3 個進場條件已滿足 2 個，再一個條件成立就會以 50% 探單（詳見報表「探單與 MA30 條件進度」）。")
+    if cur.get("near_p") and not prev.get("near_p"): out.append("接近觸發：牛初探單 3 個進場條件已滿足 2 個，再一個條件成立就會以 50% 探單（詳見報表）。")
+    if cur.get("near_ma") and not prev.get("near_ma"): out.append(f"接近 MA30 減倉線：持有中，週收盤只高於 MA30 {cur['ma30_dist']*100:.1f}%，跌破就減倉到 50%。")
     if prev.get("exec_exposure") is not None and cur.get("exec_exposure") is not None and abs(cur["exec_exposure"] - prev["exec_exposure"]) > 1e-9:
         out.append(f"執行艙位 {prev['exec_exposure']*100:.0f}% → {cur['exec_exposure']*100:.0f}%。")
     if cur["data_issue"] and cur["data_issue"] != prev.get("data_issue"):

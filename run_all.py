@@ -308,6 +308,13 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
         cur["shadow"] = {r_["key"]: r_["exposure"] for r_ in shadow["rows"] if r_["key"] in ("main", "S1", "S2", "S4", "S5", "S6", "S7", "S8")}
         _x = shadow["checks"]["exec"]
         cur["exec"] = dict(exposure=_x["exposure"], label=_x["label"], action=_x["action"]["t"], kind=_x["action"]["k"], legs=_x["legs"])
+        if phase and phase.get("wk"):            # 階段圖改畫「主要執行策略」：每週艙位＋事件（探單／補滿／MA30 減倉／出清）
+            _byd = {}
+            for _e in _x["all_events"]:
+                _byd.setdefault(_e["date"], []).append(dict(k=_e["kind"], s=_e["src"], f=_e["frm"], t=_e["to"]))
+            _ds = phase["wk"]["dates"]
+            phase["wk"]["exec"] = [_x["exp_series"].get(d_) for d_ in _ds]
+            phase["wk"]["xev"] = [_byd.get(d_) for d_ in _ds]
     except Exception as e:  # noqa
         shadow = None
         data.warnings.append(f"影子策略計算失敗：{type(e).__name__}: {e}")
