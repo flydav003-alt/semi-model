@@ -210,7 +210,54 @@ def _exec_block(wd, mainv, a_sl, b_sl, s8, cs, dd, why, pr_state, bt_state, db, 
                 stop_px=stop_px, asof=last, week_events=wk)
 
 
-def compute(score, raw, sox, wd, e_main, t0):
+def _cycles(ev, sox, twii=None):
+    """把艙位事件依「完整一輪」（空手 0% → 進場 → 加減倉 → 回到 0%）分組，逐筆算成交價與本輪累計報酬。
+    成交價＝訊號週之後的下一個交易日收盤（回測假設）；報酬＝資金報酬（艙位×價格漲跌，現金不計息、不扣成本）。
+    費半(SOX)為模型標的；加權指數(TWII)用同一組艙位算，只是對照（非 00631L 實際價）。進行中的一輪用最新收盤估算未實現。"""
+    if not ev:
+        return []
+    last_d = sox.index[-1]
+    def pxs(d):
+        nxt = sox.index[sox.index > pd.Timestamp(d)]
+        fd = nxt[0] if len(nxt) else None
+        if fd is None:
+            return None, float(sox.iloc[-1]), (float(twii.asof(last_d)) if twii is not None and pd.notna(twii.asof(last_d)) else None), True
+        t = float(twii.asof(fd)) if (twii is not None and pd.notna(twii.asof(fd)) and twii.index[0] <= fd) else None
+        return fd, float(sox.loc[fd]), t, False
+    cyc, cur = [], None
+    for e in ev:
+        fd, ps, pt, pend = pxs(e["date"])
+        if cur is None or (e["frm"] <= 1e-9 and cur["end"] is not None):
+            cur = dict(start=e["date"], fill_start=str(fd.date()) if fd is not None else None, end=None, rows=[], eq_s=1.0, eq_t=1.0, e=0.0, ps=None, pt=None, peak=0.0, tw_ok=True)
+            cyc.append(cur)
+        if cur["e"] > 0 and cur["ps"] is not None:
+            cur["eq_s"] *= 1 + cur["e"] * (ps / cur["ps"] - 1)
+            if cur["tw_ok"] and pt is not None and cur["pt"] is not None: cur["eq_t"] *= 1 + cur["e"] * (pt / cur["pt"] - 1)
+            else: cur["tw_ok"] = False
+        if pt is None: cur["tw_ok"] = False
+        cur["e"], cur["ps"], cur["pt"] = e["to"], ps, pt
+        cur["peak"] = max(cur["peak"], e["to"])
+        cur["rows"].append(dict(date=e["date"], fill=str(fd.date()) if fd is not None else None, kind=e["kind"], text=e["text"], frm=e["frm"], to=e["to"],
+                                px_s=ps, px_t=pt, cum_s=cur["eq_s"] - 1, cum_t=(cur["eq_t"] - 1) if cur["tw_ok"] else None, pending=pend))
+        if e["to"] <= 1e-9:
+            cur["end"] = e["date"]
+    out = []
+    for c in cyc:
+        open_ = c["end"] is None
+        r_s, r_t = c["eq_s"] - 1, (c["eq_t"] - 1 if c["tw_ok"] else None)
+        if open_ and c["e"] > 0:                       # 進行中：用最新收盤估未實現
+            ls, lt = float(sox.iloc[-1]), (float(twii.asof(last_d)) if twii is not None and pd.notna(twii.asof(last_d)) else None)
+            r_s = c["eq_s"] * (1 + c["e"] * (ls / c["ps"] - 1)) - 1
+            r_t = (c["eq_t"] * (1 + c["e"] * (lt / c["pt"] - 1)) - 1) if (c["tw_ok"] and lt is not None and c["pt"] is not None) else None
+        f0, f1 = c["rows"][0], c["rows"][-1]
+        bh_s = ((f1["px_s"] if not open_ else float(sox.iloc[-1])) / f0["px_s"] - 1) if f0["px_s"] else None
+        weeks = int(round((pd.Timestamp(f1["date"] if not open_ else str(last_d.date())) - pd.Timestamp(f0["date"])).days / 7))
+        out.append(dict(start=c["start"], end=c["end"], open=open_, weeks=weeks, peak=c["peak"], ret_s=float(r_s), ret_t=(float(r_t) if r_t is not None else None),
+                        bh_s=(float(bh_s) if bh_s is not None else None), exp_now=float(c["e"]), px_now_s=float(sox.iloc[-1]), rows=c["rows"]))
+    return out
+
+
+def compute(score, raw, sox, wd, e_main, t0, twii=None):
     cs = sox.reindex(wd)
     dd = cs / cs.rolling(52, min_periods=26).max() - 1
     rng26 = (cs.rolling(26).max() - cs.rolling(26).min()) / cs.rolling(26).mean()
@@ -352,6 +399,7 @@ def compute(score, raw, sox, wd, e_main, t0):
         bo = raw["D1_breadth"].shift(PROBE["lag"]).iloc[-1]
         db = float(raw["D1_breadth"].iloc[-1] - bo) if pd.notna(bo) else None
     ex = _exec_block(wd, mainv, a_sl, b_sl, exps["S8"].values, cs, dd, why, pr_state or {}, bt_state, db, wn, sc)
+    ex["cycles"] = _cycles(ex["all_events"], sox, (twii.dropna() if twii is not None else None))
     checks["exec"] = ex
     why["S8"] = f"{ex['label']}｜本週動作：{ex['action']['t']}"
     why["S7"] = f"同主要執行策略但不套MA30減倉（目前曝險 {exps['S7'].iloc[-1]*100:.0f}%）"

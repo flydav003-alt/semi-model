@@ -111,6 +111,17 @@ def build_report(res: dict, cur: dict, prev, url: str, manual: bool):
                 "資料週：" + cur["week"] + {"partial": "（最新一週尚未收完，以最後完整週為準；週五美股收盤後才會有新的動作）", "gap": "（價格缺漏，以最後完整週為準）"}.get(wkst, "")]
     sec("目前狀態", st_lines)
     sec("和上次通知相比", changes(prev, cur))
+    cy = (x or {}).get("cycles") or []
+    if cy:
+        c = cy[-1]; f = lambda v: "—" if v is None else f"{v*100:+.1f}%"
+        if c["open"] and c["exp_now"] > 0:
+            ln = [f"本輪自 {c['start']} 進場（已 {c['weeks']} 週、最大艙位 {c['peak']*100:.0f}%），含加減倉的累計未實現報酬：費半 {f(c['ret_s'])}、加權 {f(c['ret_t'])}（同期費半買進持有 {f(c['bh_s'])}）"]
+        else:
+            ln = [f"上一輪 {c['start']} → {c['end']} 已結束（{c['weeks']} 週）：完整一輪報酬 費半 {f(c['ret_s'])}、加權 {f(c['ret_t'])}（同期費半買進持有 {f(c['bh_s'])}）"]
+        done = [k for k in cy if not k["open"]]
+        if done: ln.append(f"歷史已結束 {len(done)} 輪，賺錢 {sum(k['ret_s'] > 0 for k in done)} 輪")
+        ln.append("（成交價＝訊號週下一交易日收盤；現金不計息、未扣成本；加權為對照，非 00631L 實際價）")
+        sec("本輪損益", ln)
     if x:
         sec("探單與 MA30 條件進度", [f"{t['name']}｜{'啟用中' if t['on'] else '未啟用'}｜{_plain(t['detail'])}" for t in x["legs_table"]])
         if x["events"]:
