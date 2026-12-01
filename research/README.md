@@ -19,5 +19,7 @@
 | 牛初探單（S5） | `probe_study`、`probe_sweep` | 事後階段型態統計與參數掃描 |
 | 築底探單（S6） | `probe_base`、`probe_base2`、`explore_base`、`explore_base2`、`explore_trace`、`bottom_study`、`bottom_legs`、`bottom_union`、`bottom_combo`、`bottom_final`、`bottom_sweep`、`bottom_grid`、`verify_s6` | 深跌門檻 −40%、止跌 ≥4 週、離低點 ≤15%。歷史只有 6～7 筆，只當影子策略；`verify_s6` 用來確認改動後預期值沒變 |
 
+| 混合探單＋MA30（V1.17 主要執行策略） | `hybrid_probe` | 築底＋牛初先到先吃 50%、另一探單或主策略 80 補滿、45 出場、可搭配 MA30 減倉。年化 20.2%／回撤 −40.0%；輸出圖與 csv 在 `hybrid_out/` |
+
 ## 注意
 這些研究的共同限制已寫在主 README：參數是看過歷史後挑的，年化差距多半分不出是真優勢還是挑出來的。**新增任何規則都算一次新試驗**，要計入多重檢定與 Deflated Sharpe。
