@@ -19,7 +19,7 @@ jobs:
         run: python run_all.py --refresh --simple
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
-      - name: Email 通知（進出場／階段轉換／資料異常才寄；沒變化就安靜）
+      - name: Email 週報／動作通知（每次執行都寄：本週動作、艙位、探單與 MA30 進度、資料狀態；手動 Run workflow 也會寄）
         id: notify
         continue-on-error: true      # 寄信失敗不影響更新；狀態沒寫入，下次會再試
         run: python notify.py
