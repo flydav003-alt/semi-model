@@ -506,8 +506,39 @@ const TWP=`<div class="card tw" id="twPanel"><div id="twBody">${twBody()}</div><
 h+=SECT('s-now','今日判讀')+FRESHH+WARNH+DECISION+TWP+execCard();
 h+=phaseCard();
 h+='</section>'+SECT('s-sig','訊號與歷史分布');
+
+// ── 訊號明細：現值／比較值／差距／離翻轉／近週歷史；逐週燈號歷史 ──
+const SDT=CU.sigdet;
+const fv=(x,f)=>{if(x==null)return '—';if(f==='n0')return Math.round(x).toLocaleString();if(f==='n2')return Number(x).toFixed(2);if(f==='n3')return Number(x).toFixed(3);if(f==='n2%')return Number(x).toFixed(2)+'%';if(f==='p1')return (x*100).toFixed(1)+'%';if(f==='p0')return (x*100).toFixed(0)+'%';return String(x)};
+const sg_=(x,t)=>x==null?'—':(x>0?'+':x<0?'−':'')+t(Math.abs(x));
+const fd=(x,u)=>{if(x==null)return '—';if(u==='%')return sg_(x,v=>(v*100).toFixed(1)+'%');if(u==='pp')return sg_(x,v=>v.toFixed(2)+' 個百分點');if(u==='idx')return sg_(x,v=>v.toFixed(3));if(u==='pt')return sg_(x,v=>(v*100).toFixed(1)+' 個百分點');if(u==='pt100')return sg_(x,v=>(v*100).toFixed(0)+' 個百分點');return String(x)};
+const stDot=st=>st==null?'<span class="sub">—</span>':st?'<span class="pos">●多</span>':'<span class="neg">●空</span>';
+function flipTxt(s){const n=s.now;if(n.flip==null)return '—';const f=fd(n.flip,s.kind==='lvl'?'%':s.dunit);return n.state?`現值再變動 <b>${f}</b> 就翻空`:`現值要變動 <b>${f}</b> 才翻多`}
+function extraTxt(s){const n=s.now,o=[];if(n.asof)o.push(`資料期間 ${s.name.startsWith('A1')?n.asof.slice(0,7)+'（上月底）':n.asof.slice(0,7)}`);
+if(s.name==='B4_ff'&&n.ref!=null)o.push(`26週前利率 ${n.ref.toFixed(2)}%，近26週變動 ${fd(n.a-n.ref,'pp')}（門檻 +0.10）`);
+if(s.name==='C1_accel'&&n.yoy_now!=null)o.push(`最新單月 YoY ${fv(n.yoy_now,'p1')}`);
+if(s.name==='A5_rs'&&n.sox)o.push(`費半 ${Math.round(n.sox).toLocaleString()}／S&P500 ${Math.round(n.spx).toLocaleString()}`);
+if(n.items)o.push(n.items.map(i=>`<span class="${i.above?'pos':'neg'}">${i.sym} ${fd(i.diff,'%')}</span>`).join('　')+'（現價相對 40 週線；紅＝站上、綠＝跌破）');
+if(n.groups)o.push(n.groups.map(g=>`<span class="${g.above?'pos':'neg'}">${g.name} ${(g.frac*100).toFixed(0)}% 站上</span>`).join('　'));
+o.push(`已連續${n.state?'偏多':'偏空'} <b>${n.streak}</b> 週｜近 26 週翻轉 <b>${n.flips26}</b> 次`);
+return o.join('<br>')}
+function sigLayer(L,nm,desc){const arr=(SDT?SDT.signals:[]).filter(x=>x.layer===L);if(!arr.length)return '';const v=CU.lights[L]||{light:'N',share:null,n:0};
+const bl=arr.filter(x=>x.now.state===true).length;
+const rows=arr.map(s=>{const n=s.now;return `<tr><td class="l" style="white-space:normal;min-width:190px"><b>${s.short}</b>：${s.rule}<br><span class="sub">${extraTxt(s)}</span></td><td class="l" style="white-space:normal">${s.alab}<br><b>${fv(n.a,s.afmt)}</b></td><td class="l" style="white-space:normal">${s.blab}<br><b>${fv(n.b,s.bfmt)}</b></td><td class="${n.state?'pos':'neg'}"><b>${fd(n.diff,s.kind==='lvl'?'%':s.dunit)}</b></td><td>${stDot(n.state)}</td><td class="l" style="white-space:normal">${flipTxt(s)}</td></tr>`}).join('');
+const wk=arr[0].hist.map(h=>h.date);
+const mx=arr.map(s=>`<tr><td class="l"><b>${s.short}</b></td>${s.hist.map(h=>`<td class="${h.state==null?'':h.state?'pos':'neg'}" title="${s.alab} ${fv(h.a,s.afmt)}｜${s.blab} ${fv(h.b,s.bfmt)}">${h.state==null?'—':(h.state?'●':'○')+' '+fd(h.diff,s.kind==='lvl'?'%':s.dunit).replace(' 個百分點','pp')}</td>`).join('')}</tr>`).join('');
+return `<div class="lay" style="margin-bottom:14px"><div class="hd"><b>${nm}</b><span class="pill ${{G:'bull',Y:'mid',R:'bear',N:'na'}[v.light]}">${LT[v.light]}</span><span class="sub">偏多 ${bl}／${arr.length} 項（${v.share==null?'—':pct(v.share,0)}）｜${desc}</span></div>
+<div class="scroll"><table class="stat"><tr><th class="l">訊號與判定規則</th><th class="l">現值</th><th class="l">比較值（門檻）</th><th>差距</th><th>狀態</th><th class="l">離翻轉</th></tr>${rows}</table></div>
+<details style="margin-top:8px"><summary class="sub" style="font-weight:600;cursor:pointer">近 ${wk.length} 週逐週數值（●多／○空；差距 vs 門檻）</summary><div class="scroll"><table class="stat" style="margin-top:6px"><tr><th class="l">訊號</th>${wk.map(d=>`<th>${d.slice(5)}</th>`).join('')}</tr>${mx}</table></div></details></div>`}
+function lightHist(){if(!SDT||!SDT.lights.length)return '';const LL={G:'bull',Y:'mid',R:'bear',N:'na'};
+const rows=SDT.lights.map((w,i)=>{const lb=i===0?'本週':i===1?'上週':i===2?'上上週':i+'週前';
+const cell=L=>{const x=w.layers[L];return x?`<td><span class="pill ${LL[x.light]}">${LT[x.light]}</span><br><span class="sub">${x.bulls}/${x.n}</span></td>`:'<td>—</td>'};
+return `<tr><td class="l"><b>${lb}</b><br><span class="sub">${w.date}</span></td><td><b>${num(w.score,0)}</b><br><span class="sub">${w.bulls}/${w.n}</span></td><td>${w.grade||'—'}</td>${['A','B','C','D'].map(cell).join('')}<td>${w.held?'持有':'空手'}</td><td class="l" style="white-space:normal;min-width:160px">${w.up.length?`<span class="pos">轉多：${w.up.join('、')}</span><br>`:''}${w.down.length?`<span class="neg">轉空：${w.down.join('、')}</span>`:''}${!w.up.length&&!w.down.length?'<span class="sub">無變化</span>':''}</td></tr>`}).join('');
+return `<details class="note" style="margin-top:12px"><summary style="font-weight:700;cursor:pointer">近 ${SDT.lights.length} 週燈號歷史（上週、上上週…是什麼燈號）</summary><div class="scroll"><table class="stat" style="margin-top:8px"><tr><th class="l">週</th><th>分數</th><th>分級</th><th>價格</th><th>流動性</th><th>景氣</th><th>廣度</th><th>主策略</th><th class="l">該週訊號變化</th></tr>${rows}</table></div><div class="sub" style="margin-top:6px">${SDT.note}燈號格下的小字＝該層偏多數／有資料數。</div></details>`}
+const SIGCARD=SDT?`<div class="card"><span class="eyebrow">訊號明細</span><h2>18 顆核心訊號：現值、門檻、差距</h2><div class="sub" style="margin-bottom:10px">每顆訊號都是「現值 vs 門檻」二選一：高於（或低於，依規則）就算一顆「多」。<b>差距</b>＝現值離門檻多遠；<b>離翻轉</b>＝現值要變動多少狀態才會改變（以今天的門檻值計，均線類門檻本身也會慢慢移動）。分數＝偏多顆數 ÷ ${S0.n_now}。</div>${LAYERS.map(l=>sigLayer(...l)).join('')}${lightHist()}</div>`:'';
 h+=`<div class="card"><span class="eyebrow">四層燈號</span><h2>各看什麼、現在各訊號的狀態</h2><div class="lgrid">${LAYERS.map(l=>layerCard(...l)).join('')}</div>
 <div class="note">燈號：該層核心訊號偏多比例 ≥67%＝偏多（紅）、≥40%＝中性（黃）、其餘＝偏空（綠）；配合台股「紅漲綠跌」習慣，顏色旁一律附文字。右側標籤是該訊號歷史事件研究的結論：<b>弱反向</b>＝歷史上它偏多之後，報酬反而略低於基準（不是程式出錯）；<b>未通過</b>＝沒有統計證據。VIX 在價格層、美元在流動性層；USD/TWD 有下載但沒有建成訊號。</div></div>`;
+h+=SIGCARD;
 
 // 目前狀態的歷史分布：區間條（p10～p90 橫條＋中位刻度），數字放 hover／點擊
 const HZ=['4','8','12','26'];

@@ -16,6 +16,7 @@ import phase as PH
 import health as HL
 import shadow as SH
 import weekcheck as WC
+import sigdetail as SD
 from data_layer import load_all
 from signals import build_signals
 
@@ -254,6 +255,11 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
     cur["core"] = core                      # 進入燈號/分數的核心訊號（報告右側四層說明用）
     cur["core_info"] = {k: dict(label=S.meta[k]["label"], layer=S.meta[k]["layer"],
                                 state=(bool(raw[k][t_cur] > 0) if pd.notna(raw[k][t_cur]) else None)) for k in core}
+    try:                                   # 訊號明細＋逐週燈號歷史（顯示層，失敗不影響主流程）
+        cur["sigdet"] = SD.build(S, raw, core, score, light, share, M.exposure_binary(score), t_cur)
+    except Exception as e:  # noqa
+        cur["sigdet"] = None
+        data.warnings.append(f"訊號明細計算失敗：{type(e).__name__}: {e}")
     cur["cred"] = T.credibility(cur)         # 可信度標籤（依獨立事件數）
     # dd52：以「最近 365 個日曆天」的收盤最高點計算（不依賴交易日數；與 A4 週資料的 52 週定義一致），並附高點日期/價位
     win = sox[sox.index > sox.index[-1] - pd.Timedelta(days=365)]
