@@ -1,12 +1,12 @@
 {
- "week": "2026-11-27",
+ "week": "2026-12-04",
  "held": false,
  "phase": "熊-下跌",
  "near": false,
  "near_b": true,
  "near_p": true,
  "near_ma": false,
- "ma30_dist": -0.2203882243613764,
+ "ma30_dist": -0.2000110301311998,
  "score": 22.22222222222222,
  "bull": 4,
  "n": 18,
@@ -19,5 +19,5 @@
  "exec_label": "空手",
  "data_issue": null,
  "data_reason": null,
- "week_status": "partial"
+ "week_status": "complete"
 }
