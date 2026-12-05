@@ -20,6 +20,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from html import escape, unescape
 from pathlib import Path
+import shadow as SH
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "docs" / "results.json"
@@ -73,7 +74,7 @@ def changes(prev, cur) -> list:
                     else f"接近進場門檻：空手中，偏多已有 {cur['bull']} 顆（要 {cur['need_entry']} 顆才進場）。"))
     if cur.get("near_b") and not prev.get("near_b"): out.append("接近觸發：築底探單 3 個進場條件已滿足 2 個，再一個條件成立就會以 50% 探單（詳見報表「探單與 MA30 條件進度」）。")
     if cur.get("near_p") and not prev.get("near_p"): out.append("接近觸發：牛初探單 3 個進場條件已滿足 2 個，再一個條件成立就會以 50% 探單（詳見報表）。")
-    if cur.get("near_ma") and not prev.get("near_ma"): out.append(f"接近 MA30 減倉線：持有中，週收盤只高於 MA30 {cur['ma30_dist']*100:.1f}%，跌破就減倉到 50%。")
+    if cur.get("near_ma") and not prev.get("near_ma"): out.append(f"接近 MA30 減倉線：持有中，週收盤只高於 MA30 {cur['ma30_dist']*100:.1f}%，跌破就減倉到 {int(round((1-SH.MA30['cut'])*100))}%。")
     if prev.get("exec_exposure") is not None and cur.get("exec_exposure") is not None and abs(cur["exec_exposure"] - prev["exec_exposure"]) > 1e-9:
         out.append(f"執行艙位 {prev['exec_exposure']*100:.0f}% → {cur['exec_exposure']*100:.0f}%。")
     if cur["data_issue"] and cur["data_issue"] != prev.get("data_issue"):

@@ -10,13 +10,17 @@ import config as C
 import analytics as A
 import model as M
 
+MA30 = dict(cut=0.75)   # ① MA30 減倉（S1／S8）：週收盤跌破MA30 → 減 cut（V1.21 起 75%，原 50%）；站回MA30 → 加回全倉
+CUT_PCT = f"{MA30['cut']*100:.0f}%"                 # 減掉的比例（文字用）
+KEEP_PCT = f"{(1-MA30['cut'])*100:.0f}%"            # 減倉後剩下的比例（文字用）
+
 DEFS = {
-    "S1": ("MA30 減倉", "進出場同主策略(≥80進／<45出)；持有中若週收盤跌破MA30，先減倉到50%，站回MA30就加回全倉；剩下的50%等分數<45才出清。這組規則是看過歷史後挑的（測過近千組變體），僅作樣本外追蹤"),
+    "S1": ("MA30 減倉", f"進出場同主策略(≥80進／<45出)；持有中若週收盤跌破MA30，先減倉{CUT_PCT}（剩{KEEP_PCT}），站回MA30就加回全倉；剩下的{KEEP_PCT}等分數<45才出清。這組規則是看過歷史後挑的（測過近千組變體），僅作樣本外追蹤"),
     "S2": ("橫盤不進場", "出場同主策略(<45)；進場需分數≥80，且26週區間不在歷史最窄25%（非橫盤）"),
     "S4": ("VIX 反向分數", "進出場同主策略(80/45)；但『VIX 低於52週中位數』改成反向（VIX 偏高＝偏多）後重算分數。反向是看到原訊號『弱反向』後才決定的，僅作樣本外追蹤"),
     "S5": ("牛初探單", "進出場同主策略；另外：空手時，若近26週曾自52週高點深跌≥30%、目前仍低於高點≥15%，且成分股站上40週線的比例8週內回升≥0.35，先以50%探單；跌破探單進場價15%停損，主策略進場(分數≥80)後轉全倉。這組參數是看過歷史後挑的（11 次探單），僅作樣本外追蹤"),
     "S7": ("混合探單", "築底探單與牛初探單誰先觸發誰先吃50%，之後另一個探單或主策略(分數≥80)出現就補滿100%；主策略確認後分數<45全數出清（探單階段不套45出場）。築底不設停損、牛初停損15%。參數與規則是看過歷史後挑的，僅供對照"),
-    "S8": ("混合探單＋MA30減倉（主要執行）", "＝混合探單(S7)，主策略確認後再加上MA30減倉：週收盤跌破MA30減到50%、站回加回全倉、分數<45全出。2026-11 回測(SOX 1994～)：年化20.2%、Sharpe 0.84、最大回撤-40.0%（主策略15.1%／0.70／-59.2%）；築底探單歷史只有6筆、全在2009年以前，2013年後優勢主要來自牛初探單與MA30的回撤改善，請打折看"),
+    "S8": ("混合探單＋MA30減倉（主要執行）", f"＝混合探單(S7)，主策略確認後再加上MA30減倉：週收盤跌破MA30減{CUT_PCT}（剩{KEEP_PCT}）、站回加回全倉、分數<45全出。2026-12 回測(SOX 1994～，MA30減75%)：年化20.6%、Sharpe 0.86、最大回撤-40.0%（原減50%：20.2%／0.84／-40.0%；主策略15.1%／0.70／-59.2%）；築底探單歷史只有6筆、全在2009年以前，2013年後優勢主要來自牛初探單與MA30的回撤改善，請打折看"),
     "S6": ("築底探單", "進出場同主策略；另外：空手時，若近26週最深跌幅≤-40%、連續4週沒再創26週新低（26週低點發生在4週以前，以週收盤計）、且價格離26週低點不超過15%，先以50%探單；不設停損，探單部位持有到主策略進場(分數≥80)後轉全倉。這組參數是看過歷史後挑的（歷史只有6次探單，全在1996～2009年，2013年後從未觸發；留一熊市檢驗顯示可信的改善約只有表面的一半），僅作樣本外追蹤"),
 }
 
@@ -26,7 +30,6 @@ PROBE = dict(lag=8, thr=0.35, deep=-0.30, dd_min=-0.15, stop=0.15, size=0.5)   #
 BOTTOM = dict(deep=-0.40, lowage=4, prem=0.15, stop=None, size=0.5)   # 築底探單（S6）：三個進場條件、不設停損（stop=None），50% 探單，持有到主策略進場轉全倉
 
 
-MA30 = dict(cut=0.5)   # ① MA30 減倉（S1）：週收盤跌破MA30 → 減 cut；站回MA30 → 加回全倉
 
 
 def _ma30_trim(score, w30, P=MA30):
@@ -135,7 +138,7 @@ def _exec_block(wd, mainv, a_sl, b_sl, s8, cs, dd, why, pr_state, bt_state, db, 
     def add(i, kind, src, frm, to):
         T = {"enter50": f"以 50% 探單（{src}）", "enter100": f"全倉進場（{src}）",
              "fill": f"補到 100%：{src}出現，把剩下的 50% 投入", "readd": "把減掉的部位加回全倉（週收盤站回 MA30）",
-             "trim": "減倉到 50%（週收盤跌破 MA30）", "stop": "減倉到 50%（牛初探單已停損，保留築底探單 50%）",
+             "trim": f"減倉到 {KEEP_PCT}（週收盤跌破 MA30）", "stop": "減倉到 50%（牛初探單已停損，保留築底探單 50%）",
              "exit": f"全部出清，回到空手（{src}）",
              "handoff": f"主策略出清（{src}），改由探單部位接手：{frm*100:.0f}% → {to*100:.0f}%"}
         ev.append(dict(date=str(wd[i].date()), kind=kind, src=src, frm=float(frm), to=float(to), text=T[kind]))
@@ -163,7 +166,7 @@ def _exec_block(wd, mainv, a_sl, b_sl, s8, cs, dd, why, pr_state, bt_state, db, 
         e0 = wk[-1]; at = e0["text"]; ak = {"enter50": "enter", "enter100": "enter", "fill": "add", "readd": "add", "trim": "trim", "stop": "trim", "exit": "exit"}.get(e0["kind"]) or ("trim" if e0["to"] < e0["frm"] - 1e-9 else "add" if e0["to"] > e0["frm"] + 1e-9 else "hold")
     elif cur == 0: at, ak = "維持空手，不進場", "flat"
     elif cur >= 1: at, ak = "續抱，不動作", "hold"
-    elif mainv[-1]: at, ak = "維持 50%（MA30 減倉中）", "hold"
+    elif mainv[-1]: at, ak = f"維持 {cur*100:.0f}%（MA30 減倉中）", "hold"
     else: at, ak = f"維持探單部位 {cur*100:.0f}%（{_join(L)}探單）", "hold"
     # 持倉標籤與階段
     if cur == 0: label, ph = "空手", "flat"
@@ -186,8 +189,8 @@ def _exec_block(wd, mainv, a_sl, b_sl, s8, cs, dd, why, pr_state, bt_state, db, 
         if k == "enter50": al.append(f"<b>探單進場 50%｜{src}</b>本週新觸發：" + "；".join(detail(x) for x in sorted(L - {"主策略"}, key=lambda z: _ORD[z])) + f"。建議先以 <b>50%</b> 進場{NX}，等另一個探單或主策略分數 ≥{ENT:.0f} 再補到 100%。")
         elif k == "enter100": al.append(f"<b>全倉進場</b>：主策略分數 {score_now:.0f} ≥{ENT:.0f}{NX}。" if mainv[-1] else f"<b>全倉進場</b>：{src}（兩個探單同一週觸發，依回測規則直接 100%）{NX}。")
         elif k == "fill": al.append(f"<b>補滿 100%｜{src}</b>：請把剩下的 50% 投入{NX}。" + ("；".join(detail(x) for x in sorted(L - {'主策略'}, key=lambda z: _ORD[z]) if x in src) if "探單" in src else ""))
-        elif k == "readd": al.append(f"<b>MA30 站回</b>：週收盤站回MA30（距MA30 {ma30_w*100:+.0f}%），把先前減掉的 50% <b>加回全倉</b>{NX}。")
-        elif k == "trim": al.append(f"<b>MA30 減倉</b>本週新觸發：週收盤跌破MA30（距MA30 {ma30_w*100:+.0f}%）。建議把持股減到 <b>50%</b>{NX}；剩下 50% 等分數 &lt;{EXI:.0f} 才出清，站回MA30 就加回全倉。")
+        elif k == "readd": al.append(f"<b>MA30 站回</b>：週收盤站回MA30（距MA30 {ma30_w*100:+.0f}%），把先前減掉的 {CUT_PCT} <b>加回全倉</b>{NX}。")
+        elif k == "trim": al.append(f"<b>MA30 減倉</b>本週新觸發：週收盤跌破MA30（距MA30 {ma30_w*100:+.0f}%）。建議把持股減到 <b>{KEEP_PCT}</b>{NX}；剩下 {KEEP_PCT} 等分數 &lt;{EXI:.0f} 才出清，站回MA30 就加回全倉。")
         elif k == "stop": al.append(f"<b>牛初探單已停損</b>：減到 <b>{cur*100:.0f}%</b>（保留築底探單）{NX}。")
         elif k == "exit":
             al.append(f"<b>全部出清</b>：{src}。回到空手{NX}。")
@@ -318,7 +321,7 @@ def compute(score, raw, sox, wd, e_main, t0, twii=None):
     why["main"] = (f"持有中，分數 {sc:.0f} ≥{EXI:.0f}，未達出場線" if base.iloc[-1] else f"分數 {sc:.0f} <{ENT:.0f}，未達進場線")
     e1 = exps["S1"]; e1_now = float(e1.iloc[-1]); e1_prev = float(e1.iloc[-2]) if len(e1) > 1 else 0.0
     if e1_now >= 1.0:
-        why["S1"] = f"持有中，全倉（週收盤距MA30 {wn*100:+.0f}%）" + ("；本週站回MA30，加回全倉" if e1_prev == 0.5 else "")
+        why["S1"] = f"持有中，全倉（週收盤距MA30 {wn*100:+.0f}%）" + ("；本週站回MA30，加回全倉" if 0 < e1_prev < 1 else "")
     elif e1_now > 0:
         why["S1"] = f"持有中，減倉到{e1_now*100:.0f}%（週收盤距MA30 {wn*100:+.0f}%，站回MA30才加回；分數<{EXI:.0f}全出）"
     else:
@@ -365,14 +368,14 @@ def compute(score, raw, sox, wd, e_main, t0, twii=None):
         return k
     red_run = 0
     for x in e1.values[::-1]:
-        if x == 0.5: red_run += 1
+        if 0 < x < 1: red_run += 1
         else: break
     red_since = str(e1.index[-red_run].date()) if red_run else None
     checks = dict(
         range=dict(value=float(rng26.iloc[-1]), thr=float(rng26.expanding(104).quantile(0.25).iloc[-1]), tight=tg,
                    weeks=run_len(tight), median=float(rng26.median())),
         ma30=dict(P=MA30, w30=wn, below=bool(wn <= 0), exposure=e1_now, prev=e1_prev, held_main=bool(base.iloc[-1]),
-                  new_cut=bool(e1_prev >= 1.0 and 0 < e1_now < 1.0), readd_now=bool(e1_prev == 0.5 and e1_now >= 1.0),
+                  new_cut=bool(e1_prev >= 1.0 and 0 < e1_now < 1.0), readd_now=bool(0 < e1_prev < 1 and e1_now >= 1.0),
                   reduced=bool(0 < e1_now < 1.0), weeks=red_run, since=red_since, score=sc),
         held_main=bool(base.iloc[-1]), score=sc)
     if s5 is not None:

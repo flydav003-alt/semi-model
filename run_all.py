@@ -324,6 +324,15 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
     except Exception as e:  # noqa
         shadow = None
         data.warnings.append(f"影子策略計算失敗：{type(e).__name__}: {e}")
+    usd2x = None
+    try:                                   # 費城2倍 USD 每日艙位（顯示層，失敗不影響主流程）
+        import usd2x as UX
+        _uc, _ok, _src = UX.load_close(bool(data.synthetic), sox)
+        usd2x = UX.compute(shadow, _uc, sox.index[-1], _src, _ok)
+        if usd2x is None:
+            data.warnings.append("USD 每日艙位沒有算出來（缺 USD 價格或影子策略）")
+    except Exception as e:  # noqa
+        data.warnings.append(f"USD 每日艙位計算失敗：{type(e).__name__}: {e}")
     # 曲線（週取樣）
     cd = {"dates": [str(d.date()) for d in wd[wd >= curves[MAIN][0].index[0]]], "eq": {}, "dd": {}}
     for sn, (net, e) in curves.items():
@@ -403,7 +412,7 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
                   error=None, scheme=best, trials=n_trials, strategy_trials=strategy["trials"], warnings=warnings, n_weeks=int(len(wd)),
                   first_week=str(wd[0].date()), last_week=str(wd[-1].date()), splits=C.SPLITS),
         current=cur, signals=sig_rows, schemes=sch_out, backtest=bt, leverage=lev, curves=cd, grid=grid, events=evs,
-        inventory=inv, weights_last=wlog.get(max(wlog)) if wlog else None, eval=ev, strategy=strategy, phase=phase, shadow=shadow)
+        inventory=inv, weights_last=wlog.get(max(wlog)) if wlog else None, eval=ev, strategy=strategy, phase=phase, shadow=shadow, usd2x=usd2x)
     if long_res:
         res["long"] = long_res
     gen = res["meta"]["generated"]
