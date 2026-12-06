@@ -1,3 +1,10 @@
+## V1.23（USD 每日自動更新）
+- 覆蓋這些檔案：`.github/workflows/update.yml`、`report_template.html`、`usd2x.py`、`run_all.py`、`config.py`、`README.md`、`DEPLOY_GITHUB.md`；新增 `research/daily_check_study.py`（可不傳）。`notify.py`、`shadow.py` 沒改。
+- 不需要新增 Secrets／Variables。GitHub 專案要確認 Settings → Actions → General → Workflow permissions 是「Read and write」（原本就需要）。
+- 覆蓋後到 Actions 手動執行一次 `update-semiconductor-model`（視同週任務，會寄一封信）；之後週二～週五台北中午自動跑日任務（不寄信），週六早上跑週任務（寄信）。
+- 若你之前在本機跑過 `run_usd.bat`，本機的 `data/track/usd2x_log.csv` 請先 commit 並 push 上去，之後讓 GitHub 接手寫入，避免兩邊各寫一份衝突。
+- GitHub 的排程偶爾會延遲數十分鐘，屬正常。
+
 # GitHub 佈署重點
 1. 倉庫根目錄 = 這個資料夾的內容（`.github/`、`docs/`、`data/`、`*.py`、`report_template.html`、`vendor/`、`requirements.txt` 都在最外層）。
 2. 不要上傳：`.venv/`、`finmind_token.txt`、`logs/`（`.gitignore` 已排除）。

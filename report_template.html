@@ -531,7 +531,7 @@ function today3(){const U=R.usd2x,mk=(id,nm,sub,k,txt,tail,warn)=>{const K=KIND[
  const m=twModel(),ex=FMTD(execDate());
  const r1=mk('decision','主策略',`SOX・${ex.slice(5)}（週一）收盤`,kindOf(NA.t),NA.t,`${heldNow?'持有':'空手'}・艙位 ${pct(POS.p,0)}・分數 ${num(CU.score,0)}`);
  const r2=mk('twPanel','台股執行','正2 00631L・'+ex.slice(5)+'（週一）收盤',kindOf(m.act),m.act,`目標 00631L ${pct(m.p,0)}、現金 ${pct(1-m.p,0)}`);
- const r3=U?mk('s-usd','USD 2倍',U.exec_date.slice(5)+' 收盤（明日）',U.kind,U.action,`目標 ${pct(U.target,0)}＝基準 ${pct(U.base,0)} × 波動係數 ${pct(U.scale,0)}`,(U.warn||[]).length?'資料需確認，點進去看':''):`<a class="t3r" href="#s-usd" style="--kc:var(--slate)"><span class="t3n">USD 2倍<small>—</small></span><span class="t3k"><i>○</i>未算出</span><span class="t3d">本機執行 run_usd.bat 才有每日結果</span></a>`;
+ const r3=U?mk('s-usd','USD 2倍',U.exec_date.slice(5)+' 收盤（明日）',U.kind,U.action,`目標 ${pct(U.target,0)}＝基準 ${pct(U.base,0)} × 波動係數 ${pct(U.scale,0)}`,(U.warn||[]).length?'資料需確認，點進去看':''):`<a class="t3r" href="#s-usd" style="--kc:var(--slate)"><span class="t3n">USD 2倍<small>—</small></span><span class="t3k"><i>○</i>未算出</span><span class="t3d">尚未算出，請看 USD 分頁</span></a>`;
  return `<div class="card t3" id="today3"><div class="t3h"><span class="eyebrow" style="--c:var(--ink)">今日三件事</span><span class="sub">點任一列跳到詳細面板</span></div>${r1}${r2}${r3}</div>`}
 const TODAY3=today3();
 h+=SECT('s-now','今日判讀')+FRESHH+WARNH+TODAY3+DECISION+TWP+execCard();
@@ -696,7 +696,7 @@ if(M.simple)h+='</div>';
 // ── 費城2倍 USD 每日艙位（V1.21）：混合＋週MA30減75%＋日波動70%；基準艙位每週更新、日波動係數每天更新 ──
 function usdSection(){
  const U=R.usd2x,H=SECT('s-usd','費城2倍USD'),pct=(x,d=0)=>x==null?'—':(d>0?(x*100).toFixed(d)+'%':(Math.abs(x*100-Math.round(x*100))<1e-6?Math.round(x*100):(x*100).toFixed(1))+'%');   // 12.5% 這種不進位成 13%
- if(!U)return H+`<div class="card"><div class="note">USD 每日艙位這次沒有算出來（缺 USD 價格或週策略資料）。請在本機重新執行 <b>run_usd.bat</b>，看畫面上的錯誤訊息。</div></div></section>`;
+ if(!U)return H+`<div class="card"><div class="note">USD 每日艙位這次沒有算出來（缺 USD 價格或週策略資料）。請到 GitHub 的 Actions 手動執行一次 <b>update-semiconductor-model</b>，並查看執行紀錄裡的錯誤訊息。</div></div></section>`;
  const K0=KIND[U.kind]||KIND.hold,p=U.target,cash=1-p,bt=U.backtest||{},rb=bt.real||{},sb=bt.sim||{};
  const warn=(U.warn||[]).map(w=>`<div class="banner b-yel">⚠ ${w}</div>`).join('');
  const volTxt=U.vol<=U.tv?`低於目標 ${pct(U.tv,0)}，不需要降倉`:`高於目標 ${pct(U.tv,0)}，要把部位縮到 ${pct(U.raw_scale,0)}（取 25% 一級後 ${pct(U.scale,0)}）`;
@@ -704,15 +704,15 @@ function usdSection(){
  const bandRows=(U.bands||[]).map(b=>{const on=Math.abs(b.scale-U.scale)<1e-9,rg=b.vol_hi==null?`≥ ${pct(b.vol_lo,0)}`:(b.vol_lo<=0?`≤ ${pct(b.vol_hi,0)}`:`${pct(b.vol_lo,0)} ～ ${pct(b.vol_hi,0)}`);return `<tr${on?' style="background:#F6F1E3;font-weight:700"':''}><td class="l">${on?'▶ ':''}${rg}</td><td>${pct(b.scale,0)}</td></tr>`}).join('');
  const hist=(U.rows||[]).map(r=>`<tr><td class="l">${r.date}</td><td>${r.close.toFixed(2)}</td><td class="${r.ret==null?'':(r.ret>=0?'pos':'neg')}">${r.ret==null?'—':(r.ret>=0?'+':'')+(r.ret*100).toFixed(1)+'%'}</td><td>${pct(r.vol,0)}</td><td>${pct(r.scale,0)}</td><td>${pct(r.base,0)}</td><td><b>${pct(r.target,0)}</b></td></tr>`).join('');
  const F=U.fwd,sg=x=>x==null?'—':(x>=0?'+':'')+pct(x,1);
- const fwdCard=`<div class="card"><h2>樣本外紀錄（前向績效）</h2>`+(F&&F.n_days>0?`<div class="scroll"><table class="stat"><tr><th class="l">項目</th><th>策略（照每天的目標艙位）</th><th>同期 USD 買進持有</th></tr>
+ const fwdCard=`<div class="card"><details><summary style="cursor:pointer;font-weight:600">樣本外紀錄（前向績效）（點開）</summary><div style="margin-top:8px">`+(F&&F.n_days>0?`<div class="scroll"><table class="stat"><tr><th class="l">項目</th><th>策略（照每天的目標艙位）</th><th>同期 USD 買進持有</th></tr>
 <tr><td class="l">累計報酬（${F.start} 起，${F.n_days} 個交易日）</td><td class="${F.ret>=0?'pos':'neg'}"><b>${sg(F.ret)}</b></td><td class="${F.bh_ret>=0?'pos':'neg'}">${sg(F.bh_ret)}</td></tr>
 <tr><td class="l">最大回撤</td><td class="neg">${pct(F.mdd,1)}</td><td class="neg">${pct(F.bh_mdd,1)}</td></tr>
 <tr><td class="l">平均艙位</td><td>${pct(F.avg_pos,0)}</td><td>100%</td></tr>${F.cagr!=null?`<tr><td class="l">年化</td><td>${sg(F.cagr)}</td><td>—</td></tr>`:''}</table></div>
 <div class="sub" style="margin-top:6px">只用紀錄檔裡『當天收盤後算出的目標艙位』，隔天收盤成交、再隔一天起賺報酬（T+1），單邊成本 ${F.cost_bp}bp；之後不會回頭改。共 ${F.n_rows} 筆紀錄（${F.first} ～ ${F.last}）。</div>
 ${F.short?`<div class="banner b-yel" style="margin-top:8px">⚠ 只累積了 ${F.n_days} 個交易日，統計意義很低，先當作『有在記錄』就好，至少累積半年以上再拿來跟回測比。</div>`:''}
-${F.miss>0?`<div class="banner b-yel" style="margin-top:8px">⚠ 有 ${F.miss} 個交易日沒有當天的紀錄（那天沒跑 run_usd.bat），這些日子沿用最近一筆目標計算，績效可能與實際操作有落差。</div>`:''}
+${F.miss>0?`<div class="banner b-yel" style="margin-top:8px">⚠ 有 ${F.miss} 個交易日沒有當天的紀錄（那天自動更新沒成功），這些日子沿用最近一筆目標計算，績效可能與實際操作有落差。</div>`:''}
 <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">最近 ${(F.recent||[]).length} 筆紀錄</summary><div class="scroll"><table class="stat"><tr><th class="l">資料日</th><th>收盤</th><th>目標艙位</th><th>動作</th></tr>${(F.recent||[]).map(r=>`<tr><td class="l">${r.date}</td><td>${r.close.toFixed(2)}</td><td><b>${pct(r.target,0)}</b></td><td>${(KIND[r.kind]||KIND.hold).t}</td></tr>`).join('')}</table></div></details>`
- :`<div class="note">${F?`目前只有 ${F.n_rows} 筆紀錄，還沒有可計算的交易日（目標艙位要隔兩個交易日才開始賺到報酬）。`:'目前還沒有紀錄。'}每天雙擊 <b>run_usd.bat</b> 一次，會把當天算出的目標艙位自動記到 <b>data\\track\\usd2x_log.csv</b>（同一天重跑只會覆蓋當天）。這份紀錄是真正的樣本外：之後的績效只根據它計算，不會被回測參數影響。</div>`)+(U.log_on?`<div class="sub" style="margin-top:6px">✓ 這次已把 ${U.asof} 的目標艙位寫入紀錄檔。</div>`:`<div class="sub" style="margin-top:6px">這次沒有寫入紀錄檔（只有本機 run_usd.bat 會寫；GitHub 週更、合成資料、或價格沒抓到都不寫）。</div>`)+`</div>`;
+ :`<div class="note">${F?`目前只有 ${F.n_rows} 筆紀錄，還沒有可計算的交易日（目標艙位要隔兩個交易日才開始賺到報酬）。`:'目前還沒有紀錄。'}GitHub 每個交易日中午會自動記錄一次當天算出的目標艙位到 <b>data/track/usd2x_log.csv</b>（同一天重跑只會覆蓋當天）。這份紀錄是真正的樣本外：之後的績效只根據它計算，不會被回測參數影響。</div>`)+(U.log_on?`<div class="sub" style="margin-top:6px">✓ 這次已把 ${U.asof} 的目標艙位寫入紀錄檔。</div>`:`<div class="sub" style="margin-top:6px">這次沒有寫入紀錄檔（價格沒抓到或為合成資料時不寫，避免記到舊資料）。</div>`)+`</div></details></div>`;
  const calcCard=`<div class="card" id="usdCalc"><h2>換算成股數</h2><div class="sub" style="margin-bottom:8px">輸入你的資金與目前持股，直接算出明日收盤要買或賣幾股。只存在這個瀏覽器，不會送出。</div>
 <div class="uc-g"><label>總資金（USD 與現金合計，幣別跟股價一致）<input id="ucCap" inputmode="decimal" autocomplete="off" placeholder="例：100000"></label><label>目前持有 USD 股數<input id="ucSh" inputmode="decimal" autocomplete="off" placeholder="0"></label><label>USD 股價（預設＝資料日收盤，可改成下單價）<input id="ucPx" inputmode="decimal" autocomplete="off" value="${U.px.toFixed(2)}"></label></div>
 <div id="ucOut" class="uc-out" aria-live="polite"></div></div>`;
@@ -722,13 +722,13 @@ ${F.miss>0?`<div class="banner b-yel" style="margin-top:8px">⚠ 有 ${F.miss} �
 <div class="tw-c"><span class="nm"><i style="background:#6b3f1f"></i>USD（2 倍）</span><span class="v">${pct(p,0)}</span><span class="s">相當費半 ${pct(U.eff,0)} 曝險</span></div><div class="tw-c"><span class="nm"><i style="background:#E8E1CF"></i>現金</span><span class="v">${pct(cash,0)}</span><span class="s">占總資金</span></div></div></div>
 <div class="note" style="margin-top:12px"><b>今天要維持 ${pct(p,0)} 艙位。</b>＝ 週策略基準 ${pct(U.base,0)} × 日波動係數 ${pct(U.scale,0)}。昨天的目標是 ${pct(U.prev_target,0)}。</div></div>
 ${calcCard}
-<div class="card"><h2>今天怎麼算出來的</h2><div class="scroll"><table class="stat"><tr><th class="l">步驟</th><th>數值</th><th class="l">說明</th></tr>
+<div class="card"><details><summary style="cursor:pointer;font-weight:600">今天怎麼算出來的（點開）</summary><div style="margin-top:8px"><div class="scroll"><table class="stat"><tr><th class="l">步驟</th><th>數值</th><th class="l">說明</th></tr>
 <tr><td class="l"><b>① 今日日波動</b></td><td><b>${pct(U.vol,0)}</b></td><td class="l" style="white-space:normal">USD 近 ${U.win} 個交易日報酬標準差 × √252（年化）。今天收盤 ${U.px.toFixed(2)}，單日 ${U.ret1d==null?'—':(U.ret1d>=0?'+':'')+(U.ret1d*100).toFixed(1)+'%'}。目標 ${pct(U.tv,0)}：${volTxt}。</td></tr>
 <tr><td class="l"><b>② 日波動係數</b></td><td><b>${pct(U.scale,0)}</b></td><td class="l" style="white-space:normal">＝ min(1，${pct(U.tv,0)} ÷ ${pct(U.vol,0)}) ＝ ${pct(U.raw_scale,0)}，向 25% 一級取整。${up}；${dn}。</td></tr>
 <tr><td class="l"><b>③ 週策略基準艙位</b></td><td><b>${pct(U.base,0)}</b></td><td class="l" style="white-space:normal">${U.why_base}。這是「混合策略 ＋ 週 MA30 減 ${CUTS}」每週五收盤後算出的艙位，週一到週四沿用（資料日 ${U.base_asof||'—'}）。${U.ma30_reduced?`<b>目前 MA30 減倉中</b>：週收盤站回 MA30 才會加回全倉；再次碰到 MA30 不會再減；分數 &lt;${SS.exit} 才全部出清。`:''}</td></tr>
 <tr style="background:#F6F1E3"><td class="l"><b>④ 明日目標艙位</b></td><td><b>${pct(p,0)}</b></td><td class="l" style="white-space:normal">＝ ③ × ② ＝ ${pct(U.base,0)} × ${pct(U.scale,0)}。明日收盤把 USD 調整到這個比例，其餘放現金。</td></tr></table></div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:12px"><div><div class="sub" style="font-weight:600;margin-bottom:4px">日波動 → 係數對照（目標 ${pct(U.tv,0)}）</div><div class="scroll"><table class="stat"><tr><th class="l">年化日波動</th><th>係數</th></tr>${bandRows}</table></div></div>
-<div><div class="sub" style="font-weight:600;margin-bottom:4px">最近 ${(U.rows||[]).length} 個交易日</div><div class="scroll"><table class="stat"><tr><th class="l">日期</th><th>收盤</th><th>單日</th><th>日波動</th><th>係數</th><th>基準</th><th>目標</th></tr>${hist}</table></div></div></div></div>
+<div><div class="sub" style="font-weight:600;margin-bottom:4px">最近 ${(U.rows||[]).length} 個交易日</div><div class="scroll"><table class="stat"><tr><th class="l">日期</th><th>收盤</th><th>單日</th><th>日波動</th><th>係數</th><th>基準</th><th>目標</th></tr>${hist}</table></div></div></div></div></details></div>
 ${fwdCard}
 <div class="card"><details><summary style="cursor:pointer;font-weight:600">規則與回測依據（點開）</summary><div style="margin-top:8px"><ul style="margin:0 0 0 18px">
 <li><b>策略：</b>混合策略（主策略 80/45 ＋ 築底／牛初探單）＋ 週 MA30 減 ${CUTS}（週收盤跌破 30 週均線減到 ${KEEP}，站回加回全倉）＋ 日波動目標 ${pct(U.tv,0)}。</li>
@@ -736,7 +736,7 @@ ${fwdCard}
 <li><b>MA30 與日波動是相乘，不是接力：</b>MA30 是狀態（≤MA30 就一直是 ${KEEP}），不是事件，再次接觸不會再減、也不會全清倉；只有主策略分數 &lt;${SS.exit} 才出清。</li>
 <li><b>回測：</b>真實 USD（${rb.since||''} 起）年化 ${pct(rb.cagr,1)}、最大回撤 ${pct(rb.mdd,1)}、Calmar ${rb.calmar}；長期模擬（SOX 2 倍，${sb.since||''} 起）年化 ${pct(sb.cagr,1)}、最大回撤 ${pct(sb.mdd,1)}。單邊成本 10bp；模擬比真實保守。</li>
 <li><b>限制：</b>這組參數是看完歷史後挑的（多重檢定）；2 倍 ETF 有波動耗損，崩跌時回撤仍深；只用 2 倍 USD，不用 3 倍；本頁只是計算與提醒，沒有自動下單。價格來源：${U.source||'—'}。</li></ul></div></details>
-<div class="sub" style="margin-top:8px">更新方式：GitHub 每週五更新一次（基準艙位）；日波動係數請在本機雙擊 <b>run_usd.bat</b> 每天更新，產生的報告以資料日 <b>${U.asof}</b> 為準。</div></div></section>`}
+<div class="sub" style="margin-top:8px">更新方式：GitHub 每個交易日中午（台北）自動更新 USD 日波動係數與樣本外紀錄；基準艙位每週五收盤後更新（週六早上跑週報）。報告以資料日 <b>${U.asof}</b> 為準。</div></div></section>`}
 h+='</div></details></section>'+SECT('s-limit','模型限制');
 h+=`<div class="card"><ul style="margin:0 0 0 18px"><li>本模型為研究工具，不構成投資建議；歷史勝率不保證未來。</li><li><b>主策略的進出場門檻（進 80／出 45）是看完 1994～2026 歷史、從 ${M.strategy_trials||0} 組網格中選出的，不是樣本外</b>；逐年 walk-forward 顯示參數並不穩定。它的價值是「降低最大回撤、避開大崩盤」，不是更準的預測；要以實際追蹤紀錄為準。</li><li>半導體約 30 年只有 5～6 個完整循環，樣本很小；每週取樣的多週報酬高度重疊，有效樣本遠少於觀測數（請看「獨立事件」）。</li><li>結構性變化（AI 資本支出、地緣政治、出口管制）可能使歷史關係失效。</li><li>廣度訊號使用「現有成分股」，存在存活者偏誤；官方經濟數據未使用 real-time vintage。</li><li>庫存、稼動率、CapEx、記憶體合約價、設備訂單原始數據無免費歷史序列，未入回測。</li><li>回測不含極端滑價、稅費與實際成交限制；現金報酬以 0 計；SOX 為價格指數、不可直接交易。</li><li>已試驗 ${M.trials} 組訊號/參數/方案，單一亮眼結果須以多重檢定後的 p_adj 與 Deflated Sharpe 看待。</li></ul></div>`;
 h+='</section>';$('#app').innerHTML=h;

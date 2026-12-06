@@ -331,7 +331,7 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
         usd2x = UX.compute(shadow, _uc, sox.index[-1], _src, _ok)
         if usd2x is None:
             data.warnings.append("USD 每日艙位沒有算出來（缺 USD 價格或影子策略）")
-        else:                              # 樣本外紀錄檔：--usd-log 才寫入（本機每日跑）；有檔就讀來顯示前向績效。合成資料絕不寫入
+        else:                              # 樣本外紀錄檔：--usd-log 才寫入（GitHub 週任務與日任務都帶）；有檔就讀來顯示前向績效。合成資料絕不寫入
             _lp = Path(track_dir) / UX.LOG_NAME
             if usd_log and not data.synthetic and _ok:
                 UX.write_log(_lp, usd2x)
@@ -436,7 +436,7 @@ def main():
     ap.add_argument("--out", default=str(C.OUT))
     ap.add_argument("--track-dir", default=str(C.TRACK), help="驗證紀錄目錄（測試時請指到暫存資料夾）")
     ap.add_argument("--no-track", action="store_true", help="不寫入驗證紀錄（只讀取彙總）")
-    ap.add_argument("--usd-log", action="store_true", help="把今天的 USD 目標艙位寫入 data/track/usd2x_log.csv（本機每日跑用；樣本外紀錄）")
+    ap.add_argument("--usd-log", action="store_true", help="把今天的 USD 目標艙位寫入 data/track/usd2x_log.csv（樣本外紀錄；GitHub 每個交易日中午與週任務都會寫）")
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     import report

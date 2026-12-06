@@ -116,7 +116,7 @@ def compute(shadow: dict, usd_close: pd.Series, sox_last=None, source: str = "",
     if stale:
         warn.append(f"USD 最新收盤是 {asof.date()}，比費半資料（{pd.Timestamp(sox_last).date()}）舊，今日係數可能還沒更新。")
     if not fetched_ok:
-        warn.append("USD 價格這次沒抓到，使用本機舊檔；請確認網路後重跑。")
+        warn.append("USD 價格這次沒抓到，沿用上次快取；稍後的自動更新會再試，或到 Actions 手動執行一次。")
     return dict(asof=str(asof.date()), exec_date=str(nxt.date()), px=float(last["close"]), ret1d=(float(last["ret"]) if pd.notna(last["ret"]) else None),
                 vol=vol, tv=TV, win=WIN, raw_scale=float(last["raw"]), scale=float(last["scale"]), band=dict(scale=bd["scale"], lo=bd["vol_lo"], hi=bd["vol_hi"]),
                 up_vol=(bd["vol_hi"] if bd["vol_hi"] else None), down_vol=(bd["vol_lo"] if bd["vol_lo"] > 0 else None),
@@ -146,11 +146,11 @@ def load_close(synthetic: bool, sox: pd.Series):
     except Exception:
         if p.exists():
             s = pd.read_csv(p, index_col=0, parse_dates=True).iloc[:, 0].dropna()
-            return s, False, "本機舊檔 data/cache/real_USD.csv"
+            return s, False, "上次快取 data/cache/real_USD.csv"
         return None, False, "抓不到 USD 價格"
 
 
-# ───────────── 樣本外紀錄檔：每次本機執行把『當天算出的目標艙位』存下來，之後只用這些紀錄算前向績效（不回頭改） ─────────────
+# ───────────── 樣本外紀錄檔：每次更新把『當天算出的目標艙位』存下來，之後只用這些紀錄算前向績效（不回頭改） ─────────────
 def write_log(path, U):
     """upsert 一列（同一資料日只留最新一次）。回傳 True＝有寫入。"""
     import pathlib
