@@ -1,10 +1,14 @@
 name: update-semiconductor-model
 on:
   schedule:
-    - cron: "30 22 * * 5"   # 週五 22:30 UTC（美股收盤後；夏令/冬令皆已收盤）
-  workflow_dispatch: {}
+    - cron: "30 22 * * 5"   # 週任務：週五 22:30 UTC＝台北週六 06:30（美股收盤後）。寫每週驗證紀錄、寄 Email 週報
+    - cron: "0 4 * * 2-5"   # 日任務：週二～週五 04:00 UTC＝台北中午 12:00（前一晚美股已收盤）。只更新 USD 日波動係數與樣本外紀錄，不寄信、不寫週驗證紀錄
+  workflow_dispatch: {}      # 手動 Run workflow：視同週任務（寫紀錄、寄信）
 permissions:
   contents: write
+concurrency:
+  group: semi-model-update   # 日任務與週任務不會同時跑，避免兩邊同時 commit 互相衝突
+  cancel-in-progress: false
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -13,14 +17,31 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt
-      - name: 重新計算（失敗時 run_all.py 會保留上次結果並標示過期；價格缺漏時結束碼為 3）
+      - name: 判斷這次是日任務還是週任務
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "0 4 * * 2-5" ]; then
+            echo "daily=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "daily=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 週任務／手動：重新計算（寫每週驗證紀錄＋USD 樣本外紀錄；失敗時 run_all.py 會保留上次結果並標示過期；價格缺漏時結束碼為 3）
         id: calc
+        if: steps.mode.outputs.daily != 'true'
         continue-on-error: true      # 失敗也要往下 commit：讓網頁顯示「更新失敗、最後成功時間」，而不是悄悄停在舊頁面
-        run: python run_all.py --refresh --simple
+        run: python run_all.py --refresh --simple --usd-log
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
-      - name: Email 週報／動作通知（每次執行都寄：本週動作、艙位、探單與 MA30 進度、資料狀態；手動 Run workflow 也會寄）
+      - name: 日任務：只更新 USD（不寫每週驗證紀錄，只多寫 data/track/usd2x_log.csv）
+        id: calc_daily
+        if: steps.mode.outputs.daily == 'true'
+        continue-on-error: true
+        run: python run_all.py --refresh --simple --no-track --usd-log
+        env:
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+      - name: Email 週報／動作通知（只有週任務與手動執行才寄；日任務整個跳過）
         id: notify
+        if: steps.mode.outputs.daily != 'true'
         continue-on-error: true      # 寄信失敗不影響更新；狀態沒寫入，下次會再試
         run: python notify.py
         env:
@@ -33,10 +54,15 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
           git add docs data/cache data/track
-          git diff --cached --quiet || git commit -m "weekly update $(date -u +%F) (${{ steps.calc.outcome }})"
+          if [ "${{ steps.mode.outputs.daily }}" = "true" ]; then MSG="daily usd update"; else MSG="weekly update"; fi
+          git diff --cached --quiet || git commit -m "$MSG $(date -u +%F) (${{ steps.calc.outcome }}${{ steps.calc_daily.outcome }})"
+          git pull --rebase
           git push
-      - name: 更新或通知失敗時讓這次執行顯示為失敗（GitHub 會寄通知信）
-        if: steps.calc.outcome == 'failure' || steps.notify.outcome == 'failure'
+      - name: 週任務：更新或通知失敗時讓這次執行顯示為失敗（GitHub 會寄通知信）
+        if: steps.mode.outputs.daily != 'true' && (steps.calc.outcome == 'failure' || steps.notify.outcome == 'failure')
         run: |
           echo "::error::更新失敗（calc=${{ steps.calc.outcome }}）或寄信失敗（notify=${{ steps.notify.outcome }}）；網頁已改為『更新失敗、沿用上次結果』或以最後完整週為準"
           exit 1
+      - name: 日任務：失敗只標警告，不讓執行失敗（避免每天收到 GitHub 失敗通知信）
+        if: steps.mode.outputs.daily == 'true' && steps.calc_daily.outcome == 'failure'
+        run: echo "::warning::今天的 USD 日更新沒成功，網頁沿用上次結果並標示過期；明天會再試"
