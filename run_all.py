@@ -109,7 +109,7 @@ def build_strategy(score, raw, core, sox, e_main, e_lad, t0, t_cur):
                 dsr=dsr, trials=len(combos), lag=C.EXEC_LAG)
 
 
-def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None):
+def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None, usd_log=False):
     # ---- 最新一週是否收完：沒收完（進行中）或資料缺漏，就把最新一週整個拿掉，判讀以「最後一個完整週」為準 ----
     sox_full = data.daily["SOX"].dropna()
     wk_info = dict(WC.last_week_status(sox_full.index[-1]), cutoff_applied=False, partial=None)
@@ -331,6 +331,14 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
         usd2x = UX.compute(shadow, _uc, sox.index[-1], _src, _ok)
         if usd2x is None:
             data.warnings.append("USD 每日艙位沒有算出來（缺 USD 價格或影子策略）")
+        else:                              # 樣本外紀錄檔：--usd-log 才寫入（本機每日跑）；有檔就讀來顯示前向績效。合成資料絕不寫入
+            _lp = Path(track_dir) / UX.LOG_NAME
+            if usd_log and not data.synthetic and _ok:
+                UX.write_log(_lp, usd2x)
+            elif usd_log and not _ok:
+                data.warnings.append("USD 價格這次沒抓到，樣本外紀錄檔沒有新增（避免記到舊資料）。")
+            usd2x["fwd"] = UX.forward_stats(_lp, _uc) if not data.synthetic else None
+            usd2x["log_on"] = bool(usd_log and not data.synthetic and _ok)
     except Exception as e:  # noqa
         data.warnings.append(f"USD 每日艙位計算失敗：{type(e).__name__}: {e}")
     # 曲線（週取樣）
@@ -428,12 +436,13 @@ def main():
     ap.add_argument("--out", default=str(C.OUT))
     ap.add_argument("--track-dir", default=str(C.TRACK), help="驗證紀錄目錄（測試時請指到暫存資料夾）")
     ap.add_argument("--no-track", action="store_true", help="不寫入驗證紀錄（只讀取彙總）")
+    ap.add_argument("--usd-log", action="store_true", help="把今天的 USD 目標艙位寫入 data/track/usd2x_log.csv（本機每日跑用；樣本外紀錄）")
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     import report
     jp = out / "results.json"
     try:
-        res = analyze(load_all(a.refresh, a.synthetic), a.track_dir, write_track=not a.no_track, refresh=a.refresh, out_dir=out)
+        res = analyze(load_all(a.refresh, a.synthetic), a.track_dir, write_track=not a.no_track, refresh=a.refresh, out_dir=out, usd_log=a.usd_log)
         jp.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
         st = res["strategy"]
         print("OK 分數:", round(res["current"]["score"], 1), res["current"]["grade"]["label"], "| 主策略:", "持有" if st["held"] else "空手",

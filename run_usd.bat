@@ -8,7 +8,7 @@ title Semiconductor model - USD daily
 
 rem ============================================================
 rem  USD 2x daily run (local only). Same as run_model.bat but does NOT write data\track
-rem  (GitHub keeps the weekly track records). Opens the report; click the "USD" tab in the top bar.
+rem  (GitHub keeps the weekly track records). It DOES append today's USD target to data\track\usd2x_log.csv (out-of-sample log). Opens the report; click the "USD" tab in the top bar.
 rem  Double-click this file. It will:
 rem    1. create .venv and install packages (first run only)
 rem    2. download data, run the model, build docs\index.html
@@ -17,8 +17,8 @@ rem  Options:  run_usd.bat offline = reuse cached data, no download (USD price s
 rem  Optional: put your FinMind token in finmind_token.txt (one line)
 rem ============================================================
 
-set "OPT=--refresh --simple --no-track"
-if /i "%~1"=="offline" set "OPT=--simple --no-track"
+set "OPT=--refresh --simple --no-track --usd-log"
+if /i "%~1"=="offline" set "OPT=--simple --no-track --usd-log"
 
 rem ---- 1. find a working Python 3 ----
 set "PY="

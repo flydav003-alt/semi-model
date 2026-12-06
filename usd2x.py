@@ -16,6 +16,9 @@ WIN = 20             # 波動視窗（交易日）
 STEP = 0.25          # 係數一級
 BACKTEST = dict(real=dict(cagr=0.331, mdd=-0.387, calmar=0.86, since="2007"), sim=dict(cagr=0.331, mdd=-0.560, calmar=0.59, since="1995"))
 CACHE_NAME = "real_USD.csv"
+LOG_NAME = "usd2x_log.csv"
+LOG_COLS = ["date", "exec_date", "close", "vol", "scale", "base", "target", "prev_target", "kind"]
+COST_BP = 10
 
 
 def _p(x):
@@ -145,3 +148,62 @@ def load_close(synthetic: bool, sox: pd.Series):
             s = pd.read_csv(p, index_col=0, parse_dates=True).iloc[:, 0].dropna()
             return s, False, "本機舊檔 data/cache/real_USD.csv"
         return None, False, "抓不到 USD 價格"
+
+
+# ───────────── 樣本外紀錄檔：每次本機執行把『當天算出的目標艙位』存下來，之後只用這些紀錄算前向績效（不回頭改） ─────────────
+def write_log(path, U):
+    """upsert 一列（同一資料日只留最新一次）。回傳 True＝有寫入。"""
+    import pathlib
+    if not U:
+        return False
+    p = pathlib.Path(path); p.parent.mkdir(parents=True, exist_ok=True)
+    row = dict(date=U["asof"], exec_date=U["exec_date"], close=round(U["px"], 4), vol=round(U["vol"], 4), scale=U["scale"], base=U["base"],
+               target=U["target"], prev_target=U["prev_target"], kind=U["kind"])
+    old = pd.read_csv(p, dtype={"date": str}) if p.exists() else pd.DataFrame(columns=LOG_COLS)
+    old = old[old["date"] != row["date"]]
+    new = pd.concat([old, pd.DataFrame([row])], ignore_index=True).sort_values("date")
+    new[LOG_COLS].to_csv(p, index=False)
+    return True
+
+
+def read_log(path):
+    import pathlib
+    p = pathlib.Path(path)
+    if not p.exists():
+        return None
+    L = pd.read_csv(p, dtype={"date": str, "exec_date": str})
+    if L.empty:
+        return None
+    L["date"] = pd.to_datetime(L["date"])
+    return L.sort_values("date").drop_duplicates("date", keep="last").reset_index(drop=True)
+
+
+def forward_stats(path, close):
+    """只用紀錄檔裡『當時算出的目標艙位』＋之後實際發生的 USD 收盤，算前向（樣本外）績效。
+    時序：資料日 t 收盤算出目標 → t 的下一個交易日收盤成交 → 賺的是再下一天的報酬（與回測的 T+1 相同）。
+    某天沒跑（紀錄缺口）就沿用最近一筆紀錄的目標，並在 miss 計數；成本用單邊 COST_BP。"""
+    L = read_log(path)
+    if L is None or close is None:
+        return None
+    s = close.dropna()
+    tgt = L.set_index("date")["target"].astype(float)
+    tg = tgt.reindex(s.index, method="ffill")           # 每個交易日『當天以前最近一筆』目標
+    pos = tg.shift(2)                                   # 兩個交易日前的決策 → 今天持有
+    r = s.pct_change()
+    ok = pos.notna() & r.notna()
+    first = L["date"].iloc[0]
+    ok &= (s.index > first)
+    if ok.sum() < 1:
+        return dict(n_rows=int(len(L)), n_days=0, first=str(first.date()), last=str(L["date"].iloc[-1].date()), short=True, miss=0)
+    pos, r = pos[ok], r[ok]
+    net = pos * r - pos.diff().abs().fillna(0.0) * COST_BP / 1e4
+    eq, bh = (1 + net).cumprod(), (1 + r).cumprod()
+    dd = lambda e: float((e / e.cummax() - 1).min())
+    dec_dates = pd.Series(s.index, index=s.index).shift(2)[ok]
+    miss = int((~dec_dates.isin(L["date"])).sum())
+    n = int(len(net)); y = n / 252
+    return dict(n_rows=int(len(L)), n_days=n, first=str(first.date()), start=str(net.index[0].date()), last=str(L["date"].iloc[-1].date()),
+                ret=float(eq.iloc[-1] - 1), bh_ret=float(bh.iloc[-1] - 1), mdd=dd(eq), bh_mdd=dd(bh),
+                cagr=(float(eq.iloc[-1] ** (1 / y) - 1) if n >= 250 else None), short=bool(n < 60), miss=miss, cost_bp=COST_BP,
+                avg_pos=float(pos.mean()),
+                recent=[dict(date=str(L["date"].iloc[i].date()), target=float(L["target"].iloc[i]), kind=str(L["kind"].iloc[i]), close=float(L["close"].iloc[i])) for i in range(len(L) - 1, max(-1, len(L) - 11), -1)])

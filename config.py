@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "data" / "cache"
 MANUAL = ROOT / "data" / "manual"
-VERSION = "V1.21"             # 報告標題旁的版號；改版時只改這裡
+VERSION = "V1.22"             # 報告標題旁的版號；改版時只改這裡
 OUT = ROOT / "docs"
 TRACK = ROOT / "data" / "track"      # 每週驗證紀錄（預測存檔），要提交進 git 才不會遺失
 

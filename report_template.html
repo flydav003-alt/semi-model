@@ -218,6 +218,29 @@ h1{font-size:19px}
 .card{box-shadow:none;break-inside:avoid}
 body{background:#fff}
 }
+
+/* ── 今日三件事 ── */
+.t3{padding:14px 16px 8px}.t3h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.t3r{display:grid;grid-template-columns:200px 100px 1fr;gap:6px 14px;align-items:center;text-decoration:none;color:inherit;padding:10px 12px;margin:0 -6px 6px;border-radius:12px;background:color-mix(in srgb,var(--kc) 9%,#fff);border:1px solid color-mix(in srgb,var(--kc) 28%,#fff)}
+.t3r:hover{background:color-mix(in srgb,var(--kc) 15%,#fff)}
+.t3n{font-weight:750;font-size:15px}.t3n small,.t3d small{display:block;font-weight:400;font-size:12px;color:var(--mu)}
+.t3k{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:16px;color:var(--kc)}.t3k i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--kc);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.t3d{font-size:14px;font-weight:600;line-height:1.45}.t3d .t3w{color:#a3560a;font-weight:600}
+@media(max-width:700px){.t3r{grid-template-columns:auto 1fr;gap:4px 10px}.t3d{grid-column:1/-1}}
+/* ── USD 輸入框 ── */
+.uc-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.uc-g label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mu)}
+.uc-g input{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:var(--tx);width:100%;box-sizing:border-box}.uc-g input:focus{outline:2px solid #6b3f1f55;border-color:#6b3f1f}
+.uc-out{margin-top:12px}.uc-big{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--kc) 10%,#fff);border:1px solid color-mix(in srgb,var(--kc) 32%,#fff)}
+.uc-big .ic{flex:none;width:38px;height:38px;border-radius:50%;background:var(--kc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}.uc-big b{font-size:20px;display:block}.uc-big small{color:var(--mu)}
+.uc-t{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}.uc-t>div{padding:8px 10px;border-radius:10px;background:#FBF7EC;border:1px solid var(--line)}.uc-t small{display:block;color:var(--mu);font-size:11.5px}.uc-t b{font-size:16px}
+/* ── 導覽列：手機改成底部固定列（短標籤、7 欄等寬，不會被截掉） ── */
+.nav a .s{display:none}
+@media(max-width:700px){
+.nav{position:fixed;top:auto!important;bottom:0;left:0;right:0;margin:0;padding:5px 4px calc(5px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;overflow:visible;box-shadow:none;clip-path:none;border-bottom:0;border-top:1px solid rgba(255,255,255,.12);background:rgba(43,42,39,.97);z-index:50}
+.nav a{padding:8px 0;font-size:12.5px;text-align:center;border-radius:10px;white-space:nowrap}.nav a .f{display:none}.nav a .s{display:inline}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+section.sec,body.has-mini section.sec{scroll-margin-top:50px}
+}
 </style></head><body><div id="mini" class="mini" aria-hidden="true"></div><main id="app"></main>
 <script>
 const R = /*__DATA__*/null;
@@ -227,7 +250,7 @@ const $ = s => document.querySelector(s);
 let CHART_FAILS=0;
 const NC=(el,cfg)=>{try{if(typeof Chart==='undefined')throw new Error('Chart.js 未載入');return new Chart(el,cfg)}catch(e){CHART_FAILS++;try{const c=(typeof el==='string'?document.querySelector(el):el);if(c&&c.parentNode){const n=document.createElement('div');n.className='sub';n.style.cssText='padding:14px;border:1px dashed #d8cfc0;border-radius:8px;text-align:center';n.textContent='⚠ 這張圖無法顯示（'+e.message+'）；上方與下方的數字表格不受影響。';c.parentNode.replaceChild(n,c)}}catch(_){}console.error(e)}};
 if(typeof Chart!=='undefined'){try{const D=Chart.defaults;D.font.family=getComputedStyle(document.body).fontFamily;D.font.size=12;D.color='#756f63';D.borderColor='rgba(43,42,39,.07)';const L=D.plugins.legend.labels;L.usePointStyle=true;L.boxWidth=8;L.boxHeight=8;L.padding=14;const T=D.plugins.tooltip;T.backgroundColor='rgba(43,42,39,.94)';T.padding=10;T.cornerRadius=8;D.scales.category.ticks.maxRotation=0;D.scales.category.ticks.autoSkip=true}catch(e){}}
-const pct=(x,d=1)=>x==null?'—':(x*100).toFixed(d)+'%';
+const pct=(x,d=1)=>{if(x==null)return '—';let t=(x*100).toFixed(d);if(/^-0(\.0+)?$/.test(t))t=t.slice(1);return t+'%'};   // 四捨五入後是 0 就不顯示負號（−0.0%）
 const num=(x,d=2)=>x==null?'—':Number(x).toFixed(d);
 const cls=x=>x==null?'':x>0?'pos':'neg';
 const LC={G:'var(--up)',Y:'var(--y)',R:'var(--dn)',N:'#ccc'};
@@ -242,7 +265,7 @@ const genIso=M.stale?(M.last_ok_iso||M.generated_iso):M.generated_iso;
 const SECT=(id,t)=>`<section id="${id}" class="sec"><h2 class="sech">${t}</h2>`;
 const NW=(((M.fresh||{}).warn||[]).length)+(((M.fresh||{}).items||[]).length);
 const WKI=(M.fresh||{}).week||{};const FOK=!M.stale&&!WKI.cutoff_applied&&!(((M.fresh||{}).warn||[]).length)&&!((M.fresh||{}).items||[]).length&&!((M.fresh||{}).fallback||[]).length&&!(M.generated_iso&&Math.floor((Date.now()-new Date(M.generated_iso).getTime())/864e5)>(M.max_age_days||8));
-h+=`<header class="mast"><h1>半導體牛熊預判模型<span class="ver">${VER}</span></h1><div class="chips"><span>價格資料截至 <b>${(M.fresh||{}).price_last||'—'}</b></span>${WKI.cutoff_applied?`<span>判讀依據 <b>${(M.last_week||'')}</b> 收盤週</span><a class="fwarn" href="#s-now">${WKI.status==='gap'?'本週資料缺漏':'本週未收完'}</a>`:''}<span>${M.stale?'最後成功更新':'更新於'} <b>${(genIso&&TPE(genIso))||(M.generated+' UTC')}</b></span>${FOK?'<span class="fok">✓ 資料新鮮</span>':(NW?`<a class="fwarn" href="#s-data">資料需注意（${NW} 項）</a>`:'')}<details class="meta"><summary>報告說明</summary><div class="sub">${M.stale?'最後成功更新':'產生時間'} ${M.stale?(M.last_ok_generated||M.generated):M.generated}｜價格資料截至 ${(M.fresh||{}).price_last||'—'}｜資料週數 ${M.n_weeks}（${M.first_week} ～ ${M.last_week}）｜分數方案：${CU.scheme_label}｜總試驗數 ${M.trials}（訊號/方案）＋${M.strategy_trials||0}（進出場網格）｜僅用日／週／月資料</div></details></div></header><nav class="nav" aria-label="章節"><a href="#s-now">今日判讀</a><a href="#s-sig">訊號</a><a href="#s-track">追蹤紀錄</a><a href="#s-data">資料</a><a href="#s-res">研究驗證</a><a href="#s-usd">費城2倍USD</a><a href="#s-limit">限制</a></nav>`;
+h+=`<header class="mast"><h1>半導體牛熊預判模型<span class="ver">${VER}</span></h1><div class="chips"><span>價格資料截至 <b>${(M.fresh||{}).price_last||'—'}</b></span>${WKI.cutoff_applied?`<span>判讀依據 <b>${(M.last_week||'')}</b> 收盤週</span><a class="fwarn" href="#s-now">${WKI.status==='gap'?'本週資料缺漏':'本週未收完'}</a>`:''}<span>${M.stale?'最後成功更新':'更新於'} <b>${(genIso&&TPE(genIso))||(M.generated+' UTC')}</b></span>${FOK?'<span class="fok">✓ 資料新鮮</span>':(NW?`<a class="fwarn" href="#s-data">資料需注意（${NW} 項）</a>`:'')}<details class="meta"><summary>報告說明</summary><div class="sub">${M.stale?'最後成功更新':'產生時間'} ${M.stale?(M.last_ok_generated||M.generated):M.generated}｜價格資料截至 ${(M.fresh||{}).price_last||'—'}｜資料週數 ${M.n_weeks}（${M.first_week} ～ ${M.last_week}）｜分數方案：${CU.scheme_label}｜總試驗數 ${M.trials}（訊號/方案）＋${M.strategy_trials||0}（進出場網格）｜僅用日／週／月資料</div></details></div></header><nav class="nav" aria-label="章節">${[["s-now","今日判讀","今日"],["s-usd","費城2倍USD","USD"],["s-sig","訊號","訊號"],["s-track","追蹤紀錄","追蹤"],["s-data","資料","資料"],["s-res","研究驗證","研究"],["s-limit","限制","限制"]].map(([i,f,t])=>`<a href="#${i}"><span class="f">${f}</span><span class="s">${t}</span></a>`).join('')}</nav>`;
 const CR=CU.cred;
 
 if(M.synthetic)h+=`<div class="banner b-red">⚠ 合成資料模式：以下所有數字都是程式測試用的假資料，沒有任何市場意義，請勿據此操作。</div>`;
@@ -476,7 +499,7 @@ const DECISION=`<div class="card dec" id="decision"><div class="dec-top"><span c
 <div class="dec-body"><div>
 <div class="dh"><div><div class="lab">現在</div><div class="state" style="--sc:${actCol}">${heldNow?'持有':'空手'}</div>
 <div class="pills"><span class="pill ${POS.p>0?'bull':'slate'}">艙位 ${pct(POS.p,0)}</span>${PS2?`<span class="pill" style="background:${PHC2[PS2]||'#999'};color:#fff">${PS2}</span>`:''}</div></div>
-<div class="scr" style="--tc:${scC}"><div class="sn">${num(CU.score,0)}<small>/100</small></div><div class="sg"><span>${g.label}</span><span class="stars">${'★'.repeat(g.stars)}${'☆'.repeat(5-g.stars)}</span><span class="pill ${tr0[0]}">${tr0[1]}</span></div></div></div>
+<div class="scr" style="--tc:${scC}"><div class="sn">${num(CU.score,0)}<small>/100</small></div><div class="sg"><span>${g.label}</span><span class="stars">${'★'.repeat(g.stars)}${'☆'.repeat(5-g.stars)}</span>${tr0[1]!==g.label?`<span class="pill ${tr0[0]}">${tr0[1]}</span>`:''}</div></div></div>
 <div class="sbar" style="--x:${SS.exit}%;--y:${SS.entry}%;--tc:${scC}" role="img" aria-label="分數 ${num(CU.score,0)}，出場線 ${SS.exit}，進場線 ${SS.entry}"><i class="mk" style="left:${scPos}%"></i></div>
 <div class="sbl"><span style="left:${SS.exit}%">出場線 ${SS.exit}</span><span style="left:${SS.entry}%">進場線 ${SS.entry}</span></div>
 <div class="next"><small>下一個交易日</small><b>${NA.t}</b><span>週訊號以每週最後一個交易日收盤確認，下一個交易日收盤成交。${heldNow&&S0.open_ret!=null?`本段至今 <b class="${cls(S0.open_ret)}">${pct(S0.open_ret)}</b>（未含成本）。`:''}</span></div>
@@ -504,9 +527,16 @@ function twBody(){const m=twModel(),p=m.p,cash=1-p,ex=execDate(),K0=KIND[kindOf(
 <div class="tw-c"><span class="nm"><i style="background:#1f3f66"></i>正2 00631L</span><span class="v">${pct(p,0)}</span><span class="s">2 倍・有效曝險 ${pct(p*2,0)}</span></div><div class="tw-c"><span class="nm"><i style="background:#E8E1CF"></i>現金</span><span class="v">${pct(cash,0)}</span><span class="s">占總資金</span></div>${stopHtml}</div></div>
 ${prov?`<div class="tw-warn">⚠ 資料日 ${CU.date} 不是週五：週訊號以週五收盤為準，價格更新到週五、重新產生報告後，上面的動作才算正式指令。</div>`:''}`}
 const TWP=`<div class="card tw" id="twPanel"><div id="twBody">${twBody()}</div></div>`;
-h+=SECT('s-now','今日判讀')+FRESHH+WARNH+DECISION+TWP+execCard();
+function today3(){const U=R.usd2x,mk=(id,nm,sub,k,txt,tail,warn)=>{const K=KIND[k]||KIND.hold;return `<a class="t3r" href="#${id}" style="--kc:${K.c}"><span class="t3n">${nm}<small>${sub}</small></span><span class="t3k"><i>${K.i}</i>${K.t}</span><span class="t3d">${txt}${tail?`<small>${tail}</small>`:''}${warn?`<small class="t3w">⚠ ${warn}</small>`:''}</span></a>`};
+ const m=twModel(),ex=FMTD(execDate());
+ const r1=mk('decision','主策略',`SOX・${ex.slice(5)}（週一）收盤`,kindOf(NA.t),NA.t,`${heldNow?'持有':'空手'}・艙位 ${pct(POS.p,0)}・分數 ${num(CU.score,0)}`);
+ const r2=mk('twPanel','台股執行','正2 00631L・'+ex.slice(5)+'（週一）收盤',kindOf(m.act),m.act,`目標 00631L ${pct(m.p,0)}、現金 ${pct(1-m.p,0)}`);
+ const r3=U?mk('s-usd','USD 2倍',U.exec_date.slice(5)+' 收盤（明日）',U.kind,U.action,`目標 ${pct(U.target,0)}＝基準 ${pct(U.base,0)} × 波動係數 ${pct(U.scale,0)}`,(U.warn||[]).length?'資料需確認，點進去看':''):`<a class="t3r" href="#s-usd" style="--kc:var(--slate)"><span class="t3n">USD 2倍<small>—</small></span><span class="t3k"><i>○</i>未算出</span><span class="t3d">本機執行 run_usd.bat 才有每日結果</span></a>`;
+ return `<div class="card t3" id="today3"><div class="t3h"><span class="eyebrow" style="--c:var(--ink)">今日三件事</span><span class="sub">點任一列跳到詳細面板</span></div>${r1}${r2}${r3}</div>`}
+const TODAY3=today3();
+h+=SECT('s-now','今日判讀')+FRESHH+WARNH+TODAY3+DECISION+TWP+execCard();
 h+=phaseCard();
-h+='</section>'+SECT('s-sig','訊號與歷史分布');
+h+='</section>'+usdSection()+SECT('s-sig','訊號與歷史分布');
 
 // ── 訊號明細：現值／比較值／差距／離翻轉／近週歷史；逐週燈號歷史 ──
 const SDT=CU.sigdet;
@@ -673,11 +703,25 @@ function usdSection(){
  const up=U.up_vol!=null?`日波動升到 <b>${pct(U.up_vol,0)}</b> 以上，係數降一級`:'已是最低一級（波動再高就是 0%）',dn=U.down_vol!=null?`降到 <b>${pct(U.down_vol,0)}</b> 以下，係數升一級`:'已是滿係數';
  const bandRows=(U.bands||[]).map(b=>{const on=Math.abs(b.scale-U.scale)<1e-9,rg=b.vol_hi==null?`≥ ${pct(b.vol_lo,0)}`:(b.vol_lo<=0?`≤ ${pct(b.vol_hi,0)}`:`${pct(b.vol_lo,0)} ～ ${pct(b.vol_hi,0)}`);return `<tr${on?' style="background:#F6F1E3;font-weight:700"':''}><td class="l">${on?'▶ ':''}${rg}</td><td>${pct(b.scale,0)}</td></tr>`}).join('');
  const hist=(U.rows||[]).map(r=>`<tr><td class="l">${r.date}</td><td>${r.close.toFixed(2)}</td><td class="${r.ret==null?'':(r.ret>=0?'pos':'neg')}">${r.ret==null?'—':(r.ret>=0?'+':'')+(r.ret*100).toFixed(1)+'%'}</td><td>${pct(r.vol,0)}</td><td>${pct(r.scale,0)}</td><td>${pct(r.base,0)}</td><td><b>${pct(r.target,0)}</b></td></tr>`).join('');
+ const F=U.fwd,sg=x=>x==null?'—':(x>=0?'+':'')+pct(x,1);
+ const fwdCard=`<div class="card"><h2>樣本外紀錄（前向績效）</h2>`+(F&&F.n_days>0?`<div class="scroll"><table class="stat"><tr><th class="l">項目</th><th>策略（照每天的目標艙位）</th><th>同期 USD 買進持有</th></tr>
+<tr><td class="l">累計報酬（${F.start} 起，${F.n_days} 個交易日）</td><td class="${F.ret>=0?'pos':'neg'}"><b>${sg(F.ret)}</b></td><td class="${F.bh_ret>=0?'pos':'neg'}">${sg(F.bh_ret)}</td></tr>
+<tr><td class="l">最大回撤</td><td class="neg">${pct(F.mdd,1)}</td><td class="neg">${pct(F.bh_mdd,1)}</td></tr>
+<tr><td class="l">平均艙位</td><td>${pct(F.avg_pos,0)}</td><td>100%</td></tr>${F.cagr!=null?`<tr><td class="l">年化</td><td>${sg(F.cagr)}</td><td>—</td></tr>`:''}</table></div>
+<div class="sub" style="margin-top:6px">只用紀錄檔裡『當天收盤後算出的目標艙位』，隔天收盤成交、再隔一天起賺報酬（T+1），單邊成本 ${F.cost_bp}bp；之後不會回頭改。共 ${F.n_rows} 筆紀錄（${F.first} ～ ${F.last}）。</div>
+${F.short?`<div class="banner b-yel" style="margin-top:8px">⚠ 只累積了 ${F.n_days} 個交易日，統計意義很低，先當作『有在記錄』就好，至少累積半年以上再拿來跟回測比。</div>`:''}
+${F.miss>0?`<div class="banner b-yel" style="margin-top:8px">⚠ 有 ${F.miss} 個交易日沒有當天的紀錄（那天沒跑 run_usd.bat），這些日子沿用最近一筆目標計算，績效可能與實際操作有落差。</div>`:''}
+<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">最近 ${(F.recent||[]).length} 筆紀錄</summary><div class="scroll"><table class="stat"><tr><th class="l">資料日</th><th>收盤</th><th>目標艙位</th><th>動作</th></tr>${(F.recent||[]).map(r=>`<tr><td class="l">${r.date}</td><td>${r.close.toFixed(2)}</td><td><b>${pct(r.target,0)}</b></td><td>${(KIND[r.kind]||KIND.hold).t}</td></tr>`).join('')}</table></div></details>`
+ :`<div class="note">${F?`目前只有 ${F.n_rows} 筆紀錄，還沒有可計算的交易日（目標艙位要隔兩個交易日才開始賺到報酬）。`:'目前還沒有紀錄。'}每天雙擊 <b>run_usd.bat</b> 一次，會把當天算出的目標艙位自動記到 <b>data\\track\\usd2x_log.csv</b>（同一天重跑只會覆蓋當天）。這份紀錄是真正的樣本外：之後的績效只根據它計算，不會被回測參數影響。</div>`)+(U.log_on?`<div class="sub" style="margin-top:6px">✓ 這次已把 ${U.asof} 的目標艙位寫入紀錄檔。</div>`:`<div class="sub" style="margin-top:6px">這次沒有寫入紀錄檔（只有本機 run_usd.bat 會寫；GitHub 週更、合成資料、或價格沒抓到都不寫）。</div>`)+`</div>`;
+ const calcCard=`<div class="card" id="usdCalc"><h2>換算成股數</h2><div class="sub" style="margin-bottom:8px">輸入你的資金與目前持股，直接算出明日收盤要買或賣幾股。只存在這個瀏覽器，不會送出。</div>
+<div class="uc-g"><label>總資金（USD 與現金合計，幣別跟股價一致）<input id="ucCap" inputmode="decimal" autocomplete="off" placeholder="例：100000"></label><label>目前持有 USD 股數<input id="ucSh" inputmode="decimal" autocomplete="off" placeholder="0"></label><label>USD 股價（預設＝資料日收盤，可改成下單價）<input id="ucPx" inputmode="decimal" autocomplete="off" value="${U.px.toFixed(2)}"></label></div>
+<div id="ucOut" class="uc-out" aria-live="polite"></div></div>`;
  return H+`${warn}<div class="card tw"><div class="tw-head"><span class="eyebrow" style="--c:#6b3f1f">費城2倍 USD</span><h2>明日（下一個交易日）收盤要做什麼</h2></div>
 <div class="tw-g"><div class="tw-act" style="--kc:${K0.c}"><div class="ex">執行日 <b>${U.exec_date} 收盤</b>（資料日 ${U.asof}）</div><div><span class="tw-k">動作</span><div class="kind"><span class="ic">${K0.i}</span><span class="kt">${K0.t}</span></div></div><div class="ad">${U.action}</div></div>
 <div class="tw-r"><div class="tw-bar sp" role="img" aria-label="資金配置：USD ${pct(p,0)}、現金 ${pct(cash,0)}"><i style="width:${p*100}%;background:#6b3f1f"></i>${p<=0?'<span class="t">全數現金・不持有 USD</span>':(cash<=0?'<span class="t w">滿倉 USD</span>':'')}</div>
 <div class="tw-c"><span class="nm"><i style="background:#6b3f1f"></i>USD（2 倍）</span><span class="v">${pct(p,0)}</span><span class="s">相當費半 ${pct(U.eff,0)} 曝險</span></div><div class="tw-c"><span class="nm"><i style="background:#E8E1CF"></i>現金</span><span class="v">${pct(cash,0)}</span><span class="s">占總資金</span></div></div></div>
 <div class="note" style="margin-top:12px"><b>今天要維持 ${pct(p,0)} 艙位。</b>＝ 週策略基準 ${pct(U.base,0)} × 日波動係數 ${pct(U.scale,0)}。昨天的目標是 ${pct(U.prev_target,0)}。</div></div>
+${calcCard}
 <div class="card"><h2>今天怎麼算出來的</h2><div class="scroll"><table class="stat"><tr><th class="l">步驟</th><th>數值</th><th class="l">說明</th></tr>
 <tr><td class="l"><b>① 今日日波動</b></td><td><b>${pct(U.vol,0)}</b></td><td class="l" style="white-space:normal">USD 近 ${U.win} 個交易日報酬標準差 × √252（年化）。今天收盤 ${U.px.toFixed(2)}，單日 ${U.ret1d==null?'—':(U.ret1d>=0?'+':'')+(U.ret1d*100).toFixed(1)+'%'}。目標 ${pct(U.tv,0)}：${volTxt}。</td></tr>
 <tr><td class="l"><b>② 日波動係數</b></td><td><b>${pct(U.scale,0)}</b></td><td class="l" style="white-space:normal">＝ min(1，${pct(U.tv,0)} ÷ ${pct(U.vol,0)}) ＝ ${pct(U.raw_scale,0)}，向 25% 一級取整。${up}；${dn}。</td></tr>
@@ -685,6 +729,7 @@ function usdSection(){
 <tr style="background:#F6F1E3"><td class="l"><b>④ 明日目標艙位</b></td><td><b>${pct(p,0)}</b></td><td class="l" style="white-space:normal">＝ ③ × ② ＝ ${pct(U.base,0)} × ${pct(U.scale,0)}。明日收盤把 USD 調整到這個比例，其餘放現金。</td></tr></table></div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:12px"><div><div class="sub" style="font-weight:600;margin-bottom:4px">日波動 → 係數對照（目標 ${pct(U.tv,0)}）</div><div class="scroll"><table class="stat"><tr><th class="l">年化日波動</th><th>係數</th></tr>${bandRows}</table></div></div>
 <div><div class="sub" style="font-weight:600;margin-bottom:4px">最近 ${(U.rows||[]).length} 個交易日</div><div class="scroll"><table class="stat"><tr><th class="l">日期</th><th>收盤</th><th>單日</th><th>日波動</th><th>係數</th><th>基準</th><th>目標</th></tr>${hist}</table></div></div></div></div>
+${fwdCard}
 <div class="card"><details><summary style="cursor:pointer;font-weight:600">規則與回測依據（點開）</summary><div style="margin-top:8px"><ul style="margin:0 0 0 18px">
 <li><b>策略：</b>混合策略（主策略 80/45 ＋ 築底／牛初探單）＋ 週 MA30 減 ${CUTS}（週收盤跌破 30 週均線減到 ${KEEP}，站回加回全倉）＋ 日波動目標 ${pct(U.tv,0)}。</li>
 <li><b>每天收盤後</b>重算日波動係數，隔天收盤成交（T+1）；基準艙位每週五收盤後更新。兩者相乘，沒有「何時加回」的另一條規則：波動回落、係數隔天自己升回。</li>
@@ -692,7 +737,7 @@ function usdSection(){
 <li><b>回測：</b>真實 USD（${rb.since||''} 起）年化 ${pct(rb.cagr,1)}、最大回撤 ${pct(rb.mdd,1)}、Calmar ${rb.calmar}；長期模擬（SOX 2 倍，${sb.since||''} 起）年化 ${pct(sb.cagr,1)}、最大回撤 ${pct(sb.mdd,1)}。單邊成本 10bp；模擬比真實保守。</li>
 <li><b>限制：</b>這組參數是看完歷史後挑的（多重檢定）；2 倍 ETF 有波動耗損，崩跌時回撤仍深；只用 2 倍 USD，不用 3 倍；本頁只是計算與提醒，沒有自動下單。價格來源：${U.source||'—'}。</li></ul></div></details>
 <div class="sub" style="margin-top:8px">更新方式：GitHub 每週五更新一次（基準艙位）；日波動係數請在本機雙擊 <b>run_usd.bat</b> 每天更新，產生的報告以資料日 <b>${U.asof}</b> 為準。</div></div></section>`}
-h+='</div></details></section>'+usdSection()+SECT('s-limit','模型限制');
+h+='</div></details></section>'+SECT('s-limit','模型限制');
 h+=`<div class="card"><ul style="margin:0 0 0 18px"><li>本模型為研究工具，不構成投資建議；歷史勝率不保證未來。</li><li><b>主策略的進出場門檻（進 80／出 45）是看完 1994～2026 歷史、從 ${M.strategy_trials||0} 組網格中選出的，不是樣本外</b>；逐年 walk-forward 顯示參數並不穩定。它的價值是「降低最大回撤、避開大崩盤」，不是更準的預測；要以實際追蹤紀錄為準。</li><li>半導體約 30 年只有 5～6 個完整循環，樣本很小；每週取樣的多週報酬高度重疊，有效樣本遠少於觀測數（請看「獨立事件」）。</li><li>結構性變化（AI 資本支出、地緣政治、出口管制）可能使歷史關係失效。</li><li>廣度訊號使用「現有成分股」，存在存活者偏誤；官方經濟數據未使用 real-time vintage。</li><li>庫存、稼動率、CapEx、記憶體合約價、設備訂單原始數據無免費歷史序列，未入回測。</li><li>回測不含極端滑價、稅費與實際成交限制；現金報酬以 0 計；SOX 為價格指數、不可直接交易。</li><li>已試驗 ${M.trials} 組訊號/參數/方案，單一亮眼結果須以多重檢定後的 p_adj 與 Deflated Sharpe 看待。</li></ul></div>`;
 h+='</section>';$('#app').innerHTML=h;
 // 版面後處理：表格橫向捲動漸層提示；手機黏頂迷你狀態列
@@ -708,6 +753,17 @@ h+='</section>';$('#app').innerHTML=h;
  m.innerHTML=`<span class="st" style="--c:${actCol}">${heldNow?'持有':'空手'}</span><span>艙位 <b>${pct(POS.p,0)}</b></span><span>偏多 <b>${S0.bull_now}/${S0.n_now}</b></span><span class="mu">分數 ${num(CU.score,0)}</span><a href="#s-now" aria-label="回到今日判讀">↑</a>`;
  if('IntersectionObserver' in window)new IntersectionObserver(es=>{const e=es[0],out=!e.isIntersecting&&e.boundingClientRect.top<0;document.body.classList.toggle('has-mini',out);m.setAttribute('aria-hidden',String(!out))}).observe(d);
 })();
+(function(){const U=R.usd2x,cap=document.getElementById('ucCap');if(!U||!cap)return;const sh=document.getElementById('ucSh'),px=document.getElementById('ucPx'),out=document.getElementById('ucOut'),KEY='semi_usd_calc_v1';
+ const num_=v=>{const x=parseFloat(String(v).replace(/,/g,''));return isFinite(x)?x:null},f0=x=>Math.round(x).toLocaleString('en-US'),f2=x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');if(o.cap!=null)cap.value=o.cap;if(o.sh!=null)sh.value=o.sh}catch(e){}
+ const go=()=>{try{localStorage.setItem(KEY,JSON.stringify({cap:cap.value,sh:sh.value}))}catch(e){}
+  const C_=num_(cap.value),S_=num_(sh.value)||0,P_=num_(px.value);
+  if(!C_||C_<=0||!P_||P_<=0){out.innerHTML='<div class="sub">輸入總資金後，這裡會算出要買或賣幾股。</div>';return}
+  const tgtAmt=C_*U.target,tgtSh=Math.round(tgtAmt/P_),curVal=S_*P_,d=tgtSh-S_,cashAfter=C_-tgtSh*P_;
+  const K=d>0?KIND.add:d<0?KIND.trim:KIND.hold,verb=d>0?'買進':d<0?'賣出':'不動作';
+  out.innerHTML=`<div class="uc-big" style="--kc:${K.c}"><span class="ic">${K.i}</span><span><b>${verb}${d!==0?' '+f0(Math.abs(d))+' 股':''}</b><small>約 ${f0(Math.abs(d)*P_)}（${d===0?'已接近目標':'明日收盤成交'}）</small></span></div>
+  <div class="uc-t"><div><small>目標艙位</small><b>${pct(U.target,0)}</b></div><div><small>目標市值</small><b>${f0(tgtAmt)}</b></div><div><small>目標股數</small><b>${f0(tgtSh)}</b></div><div><small>目前市值</small><b>${f0(curVal)}</b><small>占總資金 ${pct(curVal/C_,1)}</small></div><div><small>調整後現金</small><b>${f0(cashAfter)}</b></div></div>`};
+ [cap,sh,px].forEach(e=>e.addEventListener('input',go));go()})();
 (function(){const rb=document.getElementById('researchBox');const op=()=>{if(rb&&location.hash==='#s-res')rb.open=true};addEventListener('hashchange',op);op();const ls=[...document.querySelectorAll('.nav a')];ls.forEach(a=>a.addEventListener('click',()=>{if(rb&&a.getAttribute('href')==='#s-res')rb.open=true}));if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)ls.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-15% 0px -75% 0px'});document.querySelectorAll('section.sec').forEach(x=>io.observe(x))}})();
 
 (function(){const P=R.phase;if(!P||!document.getElementById('cPh'))return;
