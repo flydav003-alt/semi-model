@@ -99,13 +99,13 @@ def fetch_fred(sid: str) -> pd.Series:
     key, last = _fred_key(), None
     for attempt in range(3):
         try:
-            if key:
-                r = requests.get("https://api.stlouisfed.org/fred/series/observations", params=dict(series_id=sid, api_key=key, file_type="json"), headers=hdr, timeout=30)
+            if key and attempt < 2:          # 有 key：前兩次走官方 API，第三次退回 CSV 網址
+                r = requests.get("https://api.stlouisfed.org/fred/series/observations", params=dict(series_id=sid, api_key=key, file_type="json"), headers=hdr, timeout=45)
                 r.raise_for_status()
                 o = pd.DataFrame(r.json()["observations"])
                 s = pd.Series(pd.to_numeric(o["value"], errors="coerce").values, index=pd.to_datetime(o["date"])).dropna()
             else:
-                r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv", params=dict(id=sid), headers=hdr, timeout=30)
+                r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv", params=dict(id=sid), headers=hdr, timeout=45)
                 r.raise_for_status()
                 df = pd.read_csv(io.StringIO(r.text), na_values=".", parse_dates=[0])      # pandas 3：用 parse_dates，不要把 datetime 指派回 str 欄位
                 s = df.set_index(df.columns[0]).iloc[:, 0].dropna().astype(float)
