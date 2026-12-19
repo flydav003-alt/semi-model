@@ -4,6 +4,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import date
 import numpy as np
+from pathlib import Path
 import pandas as pd
 import config as C
 
@@ -77,13 +78,46 @@ def fetch_yahoo(tk: str, start: str = "1993-01-01", tries: int = 3) -> pd.Series
     return best
 
 
+def _fred_key():
+    """可選：免費 FRED API key（https://fred.stlouisfed.org/docs/api/api_key.html）。環境變數 FRED_API_KEY 或根目錄 fred_key.txt（一行）。"""
+    import os
+    k = os.environ.get("FRED_API_KEY", "").strip()
+    if not k:
+        try:
+            k = (Path(__file__).resolve().parent / "fred_key.txt").read_text(encoding="utf-8").strip()
+        except Exception:
+            k = ""
+    return k
+
+
 def fetch_fred(sid: str) -> pd.Series:
-    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}"
-    # pandas 3：不能把 datetime 指派回 str 欄位（舊寫法會 TypeError，導致 FRED 全部落回舊快取），改用 parse_dates
-    df = pd.read_csv(url, na_values=".", parse_dates=[0])
-    s = df.set_index(df.columns[0]).iloc[:, 0].dropna().astype(float)
-    s.index = pd.DatetimeIndex(s.index)
-    return s
+    """V1.22 起：不再用 pandas 直接讀網址（預設 Python-urllib 的 User-Agent 會被 FRED 擋成 403）。
+    改用 requests＋瀏覽器 User-Agent，失敗重試 3 次；有 FRED API key 就優先走官方 API（最穩）。"""
+    import io, time as _t, requests
+    hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+           "Accept": "text/csv,application/json;q=0.9,*/*;q=0.8"}
+    key, last = _fred_key(), None
+    for attempt in range(3):
+        try:
+            if key:
+                r = requests.get("https://api.stlouisfed.org/fred/series/observations", params=dict(series_id=sid, api_key=key, file_type="json"), headers=hdr, timeout=30)
+                r.raise_for_status()
+                o = pd.DataFrame(r.json()["observations"])
+                s = pd.Series(pd.to_numeric(o["value"], errors="coerce").values, index=pd.to_datetime(o["date"])).dropna()
+            else:
+                r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv", params=dict(id=sid), headers=hdr, timeout=30)
+                r.raise_for_status()
+                df = pd.read_csv(io.StringIO(r.text), na_values=".", parse_dates=[0])      # pandas 3：用 parse_dates，不要把 datetime 指派回 str 欄位
+                s = df.set_index(df.columns[0]).iloc[:, 0].dropna().astype(float)
+            s.index = pd.DatetimeIndex(s.index)
+            if len(s) == 0:
+                raise ValueError("FRED 回傳空資料")
+            return s.astype(float)
+        except Exception as e:  # noqa
+            last = e
+            if attempt < 2:
+                _t.sleep(2 * (attempt + 1))
+    raise last
 
 
 def _read(p):
