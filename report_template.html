@@ -64,7 +64,7 @@ details.banner>summary{font-weight:600}
 .dh{display:flex;justify-content:space-between;align-items:flex-end;gap:8px 16px}
 .scr{text-align:right;flex:none}.scr .sn{font-size:60px;line-height:.95;font-weight:800;letter-spacing:-.03em;color:var(--tc)}.scr .sn small{font-size:15px;font-weight:600;color:var(--mu);letter-spacing:0;margin-left:3px}
 .scr .sg{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin-top:5px;font-size:13.5px;font-weight:700;color:var(--tc)}.scr .sg .stars{color:var(--tc);letter-spacing:1px;font-size:14px}
-.sbar{position:relative;height:12px;border-radius:7px;margin:16px 11px 0 0;background:linear-gradient(90deg,#DCE3EC 0 var(--x),#EFE6D2 var(--x) var(--y),#F2C9C4 var(--y) 100%)}
+.sbar{position:relative;height:12px;border-radius:7px;margin:16px 11px 0 0;background:linear-gradient(90deg,#DCE3EC 0 var(--bx),#EFE6D2 var(--bx) var(--by),#F2C9C4 var(--by) 100%)}
 .sbar .mk{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--tc);border:3px solid #fff;box-shadow:0 0 0 1px rgba(43,42,39,.18),0 2px 5px rgba(43,42,39,.2)}
 .sbl{position:relative;height:18px;margin:5px 11px 0 0;font-size:12px;color:var(--mu)}.sbl span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .lab{font-size:12px;font-weight:650;color:var(--mu);letter-spacing:.04em;margin-bottom:4px}
@@ -241,6 +241,79 @@ body{background:#fff}
 main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 section.sec,body.has-mini section.sec{scroll-margin-top:50px}
 }
+
+/* ══ V1.24 質感與資料可讀性精修層：只動樣式與少量排版，不動策略、數字、規則。整段刪掉即回到 V1.23 ══ */
+:root{--bg:#FCF8F0;--card:#FFFEFB;--bd:#E7DFCC;--line:#EFE9DA;--accent:#B8892B;
+--sh1:0 1px 0 rgba(29,37,48,.03),0 1px 3px rgba(29,37,48,.05),0 8px 20px -12px rgba(29,37,48,.10);
+--sh2:0 1px 0 rgba(29,37,48,.04),0 2px 6px rgba(29,37,48,.05),0 22px 40px -22px rgba(29,37,48,.26)}
+body{background:var(--bg);background-image:radial-gradient(900px 380px at 50% -120px,rgba(184,137,43,.07),transparent 70%);background-repeat:no-repeat}
+main{max-width:1160px}
+/* 章節標題：左側細色條 + 漸隱線 */
+.sech{gap:12px;font-size:19px;letter-spacing:.02em}
+.sech::before{content:"";width:4px;height:20px;border-radius:2px;background:var(--accent);flex:none}
+.research>summary .sech::before{display:none}
+/* 長說明文字限制行長，寬螢幕才不會一行掃過整個畫面 */
+.card>.note,.card>.sub,.card>.hsum+.sub{max-width:88ch}
+.note{line-height:1.7}
+/* 卡片：統一圓角、細邊、柔和陰影，滑過時不跳動 */
+.card{border-radius:16px;padding:24px 28px}
+.card.dec{border-radius:22px;padding:20px 28px 16px}
+.eyebrow{font-size:11.5px;letter-spacing:.06em;text-transform:none}
+h2{letter-spacing:.01em}
+/* 只含一個摺疊列的卡片：去掉多餘分隔線與厚重留白 */
+.card>details:only-child{border-top:0;margin:0}
+.card:has(>details:only-child){padding:6px 22px}
+.card>details>summary{padding:13px 10px;margin:0 -10px}
+.card>details[open]{padding-bottom:6px}
+/* 摺疊箭頭：用細三角、對齊文字 */
+details>summary::before{content:"";width:0;height:0;border-left:6px solid var(--mu);border-top:4px solid transparent;border-bottom:4px solid transparent;margin-right:10px;vertical-align:1px;transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+/* 決策卡：修「本段至今」數字被拆成獨立大字的版面瑕疵 */
+.next>b{display:block;font-size:19px;line-height:1.35;font-weight:750}
+.next span b{display:inline;font-size:inherit;line-height:inherit}
+.next span{line-height:1.6}
+/* 分數條：標記內直接顯示分數，兩端標 0／100 */
+.sbar .mk{width:30px;height:30px;margin:-15px 0 0 -15px;border-width:3px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11.5px;font-weight:800;color:#fff;letter-spacing:-.02em;line-height:1}
+.sbar{margin-right:15px}.sbl{margin-right:15px}
+.sbar::before,.sbar::after{content:"";position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:rgba(29,37,48,.35)}
+.sbar::before{left:var(--bx)}.sbar::after{left:var(--by)}
+.sbl span::first-line{font-weight:650}
+/* 今日三件事：左側色條標出動作，滑過微浮起 */
+.t3r{border-left:4px solid var(--kc);transition:background .15s,transform .15s,box-shadow .15s}
+.t3r:hover{transform:translateY(-1px);box-shadow:0 6px 14px -8px rgba(29,37,48,.3)}
+.t3d{font-size:14.5px}
+@media(max-width:700px){.t3r{grid-template-columns:minmax(0,1fr) auto;align-items:start}.t3k{justify-self:end}.t3d{padding-top:6px;border-top:1px dashed color-mix(in srgb,var(--kc) 30%,#fff)}}
+/* 燈號卡：訊號列緊湊，「未通過」降為低調小字，只有「通過／弱通過／反向」才醒目 */
+.lay{padding:14px 16px}
+.sig{align-items:flex-start;gap:3px 8px;padding:7px 0;line-height:1.5}
+.sig>span:first-child{flex:1 1 150px;min-width:0}
+.sig>span:last-child{flex:none}
+.tag.fail{background:transparent;color:#A39C8D;border:1px solid var(--line);font-weight:500;font-size:11px;padding:0 7px}
+.pass{background:#DCEAF6;color:#1F5A8A}.weak{background:#FBEFC8;color:#7A5B00}.rev{background:#F9E0CA;color:#9C4A10}
+.lgrid{gap:14px}
+/* 訊號明細表：狀態欄置中、差距欄加粗，表頭與列距更舒服 */
+td.stc{text-align:center;white-space:nowrap;font-weight:650}
+.card table.stat th{padding:10px 10px;color:#7B7567}
+.card table.stat td{padding:10px 10px;vertical-align:top}
+.card table.stat td b{font-weight:700}
+.card table.stat tr:last-child td{border-bottom:0}
+/* 資料健康表：名稱與代號同一行，列高減半 */
+td.hlab small{display:inline;margin-left:8px;font-size:11px}
+#s-data td,#s-data th{padding-top:6px;padding-bottom:6px}
+#s-data .tag{font-size:11px}
+/* 數字欄：等寬數字、靠右、不換行（已有 tabular-nums），數值再清晰一點 */
+td,th{font-feature-settings:"tnum" 1,"lnum" 1}
+/* 標籤與按鈕質感 */
+.pill,.tag,.cr{font-weight:650}
+.hmb,.chip{transition:background .15s,border-color .15s,color .15s}
+.hmb:hover,.chip:hover{border-color:#B9AF97}
+.banner{border-radius:12px;line-height:1.6}
+/* 輸入框 */
+.uc-g input{border-radius:12px;border-color:#DDD3BC;background:#FFFEFB;transition:border-color .15s,box-shadow .15s}
+.uc-g input:focus{outline:0;border-color:#B8892B;box-shadow:0 0 0 3px rgba(184,137,43,.18)}
+/* 圖表容器：留白更均勻 */
+.cw{margin-top:4px}
+@media(max-width:700px){.card{padding:18px 16px}.card.dec{padding:18px 16px 14px}.card:has(>details:only-child){padding:4px 14px}.sech{font-size:18px}.sbar .mk{width:28px;height:28px;margin:-14px 0 0 -14px}}
 </style></head><body><div id="mini" class="mini" aria-hidden="true"></div><main id="app"></main>
 <script>
 const R = /*__DATA__*/null;
@@ -500,7 +573,7 @@ const DECISION=`<div class="card dec" id="decision"><div class="dec-top"><span c
 <div class="dh"><div><div class="lab">現在</div><div class="state" style="--sc:${actCol}">${heldNow?'持有':'空手'}</div>
 <div class="pills"><span class="pill ${POS.p>0?'bull':'slate'}">艙位 ${pct(POS.p,0)}</span>${PS2?`<span class="pill" style="background:${PHC2[PS2]||'#999'};color:#fff">${PS2}</span>`:''}</div></div>
 <div class="scr" style="--tc:${scC}"><div class="sn">${num(CU.score,0)}<small>/100</small></div><div class="sg"><span>${g.label}</span><span class="stars">${'★'.repeat(g.stars)}${'☆'.repeat(5-g.stars)}</span>${tr0[1]!==g.label?`<span class="pill ${tr0[0]}">${tr0[1]}</span>`:''}</div></div></div>
-<div class="sbar" style="--x:${SS.exit}%;--y:${SS.entry}%;--tc:${scC}" role="img" aria-label="分數 ${num(CU.score,0)}，出場線 ${SS.exit}，進場線 ${SS.entry}"><i class="mk" style="left:${scPos}%"></i></div>
+<div class="sbar" style="--bx:${SS.exit}%;--by:${SS.entry}%;--tc:${scC}" role="img" aria-label="分數 ${num(CU.score,0)}，出場線 ${SS.exit}，進場線 ${SS.entry}"><i class="mk" style="left:${scPos}%">${num(CU.score,0)}</i></div>
 <div class="sbl"><span style="left:${SS.exit}%">出場線 ${SS.exit}</span><span style="left:${SS.entry}%">進場線 ${SS.entry}</span></div>
 <div class="next"><small>下一個交易日</small><b>${NA.t}</b><span>週訊號以每週最後一個交易日收盤確認，下一個交易日收盤成交。${heldNow&&S0.open_ret!=null?`本段至今 <b class="${cls(S0.open_ret)}">${pct(S0.open_ret)}</b>（未含成本）。`:''}</span></div>
 <div class="facts"><span>${scGap}</span><span>距 52 週高點（日收盤）<b class="neg">${pct(CU.dd52)}</b></span></div></div>
@@ -555,11 +628,11 @@ o.push(`已連續${n.state?'偏多':'偏空'} <b>${n.streak}</b> 週｜近 26 �
 return o.join('<br>')}
 function sigLayer(L,nm,desc){const arr=(SDT?SDT.signals:[]).filter(x=>x.layer===L);if(!arr.length)return '';const v=CU.lights[L]||{light:'N',share:null,n:0};
 const bl=arr.filter(x=>x.now.state===true).length;
-const rows=arr.map(s=>{const n=s.now;return `<tr><td class="l" style="white-space:normal;min-width:190px"><b>${s.short}</b>：${s.rule}<br><span class="sub">${extraTxt(s)}</span></td><td class="l" style="white-space:normal">${s.alab}<br><b>${fv(n.a,s.afmt)}</b></td><td class="l" style="white-space:normal">${s.blab}<br><b>${fv(n.b,s.bfmt)}</b></td><td class="${n.state?'pos':'neg'}"><b>${fd(n.diff,s.kind==='lvl'?'%':s.dunit)}</b></td><td>${stDot(n.state)}</td><td class="l" style="white-space:normal">${flipTxt(s)}</td></tr>`}).join('');
+const rows=arr.map(s=>{const n=s.now;return `<tr><td class="l" style="white-space:normal;min-width:190px"><b>${s.short}</b>：${s.rule}<br><span class="sub">${extraTxt(s)}</span></td><td class="stc">${stDot(n.state)}</td><td class="l" style="white-space:normal">${s.alab}<br><b>${fv(n.a,s.afmt)}</b></td><td class="l" style="white-space:normal">${s.blab}<br><b>${fv(n.b,s.bfmt)}</b></td><td class="${n.state?'pos':'neg'}"><b>${fd(n.diff,s.kind==='lvl'?'%':s.dunit)}</b></td><td class="l" style="white-space:normal">${flipTxt(s)}</td></tr>`}).join('');
 const wk=arr[0].hist.map(h=>h.date);
 const mx=arr.map(s=>`<tr><td class="l"><b>${s.short}</b></td>${s.hist.map(h=>`<td class="${h.state==null?'':h.state?'pos':'neg'}" title="${s.alab} ${fv(h.a,s.afmt)}｜${s.blab} ${fv(h.b,s.bfmt)}">${h.state==null?'—':(h.state?'●':'○')+' '+fd(h.diff,s.kind==='lvl'?'%':s.dunit).replace(' 個百分點','pp')}</td>`).join('')}</tr>`).join('');
 return `<div class="lay" style="margin-bottom:14px"><div class="hd"><b>${nm}</b><span class="pill ${{G:'bull',Y:'mid',R:'bear',N:'na'}[v.light]}">${LT[v.light]}</span><span class="sub">偏多 ${bl}／${arr.length} 項（${v.share==null?'—':pct(v.share,0)}）｜${desc}</span></div>
-<div class="scroll"><table class="stat"><tr><th class="l">訊號與判定規則</th><th class="l">現值</th><th class="l">比較值（門檻）</th><th>差距</th><th>狀態</th><th class="l">離翻轉</th></tr>${rows}</table></div>
+<div class="scroll"><table class="stat"><tr><th class="l">訊號與判定規則</th><th>狀態</th><th class="l">現值</th><th class="l">比較值（門檻）</th><th>差距</th><th class="l">離翻轉</th></tr>${rows}</table></div>
 <details style="margin-top:8px"><summary class="sub" style="font-weight:600;cursor:pointer">近 ${wk.length} 週逐週數值（●多／○空；差距 vs 門檻）</summary><div class="scroll"><table class="stat" style="margin-top:6px"><tr><th class="l">訊號</th>${wk.map(d=>`<th>${d.slice(5)}</th>`).join('')}</tr>${mx}</table></div></details></div>`}
 function lightHist(){if(!SDT||!SDT.lights.length)return '';const LL={G:'bull',Y:'mid',R:'bear',N:'na'};
 const rows=SDT.lights.map((w,i)=>{const lb=i===0?'本週':i===1?'上週':i===2?'上上週':i+'週前';
