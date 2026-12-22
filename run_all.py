@@ -346,6 +346,16 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
         _es = pd.Series(shadow["checks"]["exec"]["exp_series"])
         _es.index = pd.to_datetime(_es.index)
         curves["執行策略"] = A.backtest(sox, A.weekly_to_daily(_es.sort_index(), sox.index), C.MAIN_COST, start=t0)
+    # 台股正2 00685L 最新價（只給報告的股數換算用，不參與任何訊號）；2026-07-07 做過 1 拆 24，只抓分割後
+    tw2 = None
+    if not data.synthetic:
+        try:
+            from data_layer import fetch_yahoo
+            _p = fetch_yahoo("00685L.TW", start="2026-07-07").dropna()
+            tw2 = {"px": round(float(_p.iloc[-1]), 2), "date": str(_p.index[-1].date())}
+        except Exception as e:  # noqa
+            print("00685L 價格抓取失敗（報告改成手動輸入）:", type(e).__name__)
+
     # 曲線（週取樣）
     cd = {"dates": [str(d.date()) for d in wd[wd >= curves[MAIN][0].index[0]]], "eq": {}, "dd": {}}
     for sn, (net, e) in curves.items():
@@ -425,7 +435,7 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
                   error=None, scheme=best, trials=n_trials, strategy_trials=strategy["trials"], warnings=warnings, n_weeks=int(len(wd)),
                   first_week=str(wd[0].date()), last_week=str(wd[-1].date()), splits=C.SPLITS),
         current=cur, signals=sig_rows, schemes=sch_out, backtest=bt, leverage=lev, curves=cd, grid=grid, events=evs,
-        inventory=inv, weights_last=wlog.get(max(wlog)) if wlog else None, eval=ev, strategy=strategy, phase=phase, shadow=shadow, usd2x=usd2x)
+        inventory=inv, weights_last=wlog.get(max(wlog)) if wlog else None, eval=ev, strategy=strategy, phase=phase, shadow=shadow, usd2x=usd2x, tw2=tw2)
     if long_res:
         res["long"] = long_res
     gen = res["meta"]["generated"]

@@ -121,7 +121,7 @@ def build_report(res: dict, cur: dict, prev, url: str, manual: bool):
             ln = [f"上一輪 {c['start']} → {c['end']} 已結束（{c['weeks']} 週）：完整一輪報酬 費半 {f(c['ret_s'])}、加權 {f(c['ret_t'])}（同期買進持有：費半 {f(c['bh_s'])}、加權 {f(c['bh_t'])}）"]
         done = [k for k in cy if not k["open"]]
         if done: ln.append(f"歷史已結束 {len(done)} 輪，賺錢 {sum(k['ret_s'] > 0 for k in done)} 輪")
-        ln.append("（成交價＝訊號週下一交易日收盤；現金不計息、未扣成本；加權為對照，非 00631L 實際價）")
+        ln.append("（成交價＝訊號週下一交易日收盤；現金不計息、未扣成本；加權為對照，非 00685L 實際價）")
         sec("本輪損益", ln)
     if x:
         sec("探單與 MA30 條件進度", [f"{t['name']}｜{'啟用中' if t['on'] else '未啟用'}｜{_plain(t['detail'])}" for t in x["legs_table"]])
