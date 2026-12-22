@@ -341,6 +341,11 @@ def analyze(data, track_dir=None, write_track=False, refresh=False, out_dir=None
             usd2x["log_on"] = bool(usd_log and not data.synthetic and _ok)
     except Exception as e:  # noqa
         data.warnings.append(f"USD 每日艙位計算失敗：{type(e).__name__}: {e}")
+    # 主要執行策略資金曲線（與其他曲線相同成本與 T+1）
+    if shadow and (shadow.get("checks") or {}).get("exec"):
+        _es = pd.Series(shadow["checks"]["exec"]["exp_series"])
+        _es.index = pd.to_datetime(_es.index)
+        curves["執行策略"] = A.backtest(sox, A.weekly_to_daily(_es.sort_index(), sox.index), C.MAIN_COST, start=t0)
     # 曲線（週取樣）
     cd = {"dates": [str(d.date()) for d in wd[wd >= curves[MAIN][0].index[0]]], "eq": {}, "dd": {}}
     for sn, (net, e) in curves.items():

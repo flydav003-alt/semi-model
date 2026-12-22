@@ -47,7 +47,7 @@ def _classify(score, held, dd, w30, tight, dsc):
         elif tg or SCORE_LOW <= s < SCORE_HIGH:
             st = "震盪"
         else:
-            st = "熊-下跌" if s < SCORE_LOW else "震盪"
+            st = "熊-下跌" if (s < SCORE_LOW and d < DD_BEAR) else "震盪"
         out[t] = st
     return pd.Series(out, dtype=object)
 

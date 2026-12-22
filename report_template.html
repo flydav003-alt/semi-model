@@ -314,6 +314,17 @@ td,th{font-feature-settings:"tnum" 1,"lnum" 1}
 /* 圖表容器：留白更均勻 */
 .cw{margin-top:4px}
 @media(max-width:700px){.card{padding:18px 16px}.card.dec{padding:18px 16px 14px}.card:has(>details:only-child){padding:4px 14px}.sech{font-size:18px}.sbar .mk{width:28px;height:28px;margin:-14px 0 0 -14px}}
+#act .ar{display:grid;grid-template-columns:minmax(0,1.4fr) auto 64px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}
+#act small{display:block;font-size:12px;opacity:.75}#act .ap{font-size:18px;white-space:nowrap}#act .ap i{margin:0 6px;font-style:normal;opacity:.5}
+#act em,#near em{font-style:normal;font-weight:700;color:var(--kc,inherit);text-align:right}#act .as{grid-column:1/-1}
+.nr{display:grid;grid-template-columns:7em 5em 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.info summary{cursor:pointer;font-size:13px}.mtabs{display:none}
+@media screen and (max-width:700px){
+.nav{display:none!important}body{padding-bottom:76px}section>.sech{display:none}[data-tab]:not(.on){display:none!important}
+.mtabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:60;background:#1d2533;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.mtabs button{border:0;background:none;color:#fff;font-size:15px;padding:12px 0;border-radius:10px}.mtabs button[aria-selected=true]{background:#fff;color:#1d2533;font-weight:700}
+#app :is(small,.sub,.note,.note li,table,td,th,.pill,.chip,.lab,.dleg span,.sbl span){font-size:12.5px!important}
+.nr{grid-template-columns:1fr auto}.nr span{grid-column:1/-1}}
 </style></head><body><div id="mini" class="mini" aria-hidden="true"></div><main id="app"></main>
 <script>
 const R = /*__DATA__*/null;
@@ -381,7 +392,7 @@ ${lab('現在在哪')}
 ${pend}
 ${lab('下一步看什麼')}
 <div>${P.hint}</div>
-${(P.wk&&P.wk.dates.length>2)||(P.ytd&&P.ytd.dates.length>2)?`${lab('各週階段')}<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><span id="phRng" style="display:inline-flex;gap:4px">${['6M','1Y','2Y','5Y','10Y','全部'].map(k=>`<button type="button" data-r="${k}" style="border:1px solid var(--bd,#d9d3c4);background:#fff;border-radius:12px;padding:2px 10px;font-size:12px;cursor:pointer">${k}</button>`).join('')}</span><span class="sub">背景色＝2週確認後的階段；黑線＝費半週收盤；虛線＝分數；橘線＝加權指數（點圖例顯示；與費半同時顯示時起點對齊費半，<b>只顯示加權（點圖例隱藏費半）時左軸改為加權真實點位</b>）；頂端橫條＝<b>主要執行策略的艙位</b>（粗＝100%、細＝未滿倉；黑＝主策略確認、藍＝探單階段、金＝MA30 減倉中）；圖上標記＝本週動作（<b>下一個交易日收盤成交</b>）：築／牛＝探單進場 50%、進＝全倉進場、補＝補滿 100%、減＝MA30 減倉、加＝站回加回、停＝牛初停損、出＝出清；<b>在圖上拖曳可放大選取區間，雙擊還原</b>（5Y 以上費半改用對數軸）</span></div><div style="height:300px"><canvas id="cPh"></canvas></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${P.order.map(k=>`<span class="sub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c(k)};opacity:.55;vertical-align:-2px"></span> ${k}</span>`).join("")}</div>${P.wk&&P.wk.exec?`<div class="sub" style="margin-top:4px;display:flex;gap:12px;flex-wrap:wrap"><span><b style="color:#3b8fb5">▲築</b> 築底探單 50%</span><span><b style="color:#e68a3c">▲牛</b> 牛初探單 50%</span><span><b>▲進</b> 全倉進場</span><span><b style="color:#c8602a">▲補</b> 補滿 100%</span><span><b style="color:#c8602a">▲加</b> MA30 站回加回</span><span><b style="color:#b8860b">▽減</b> MA30 減倉</span><span><b style="color:#b8860b">▽停</b> 牛初停損</span><span><b style="color:#2e9e5b">▽出</b> 出清</span><span><b style="color:#2e9e5b">▽接</b> 主策略出清、探單接手</span></div>`:''}`:''}
+${(P.wk&&P.wk.dates.length>2)||(P.ytd&&P.ytd.dates.length>2)?`${lab('各週階段')}<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><span id="phRng" style="display:inline-flex;gap:4px">${['6M','1Y','2Y','5Y','10Y','全部'].map(k=>`<button type="button" data-r="${k}" style="border:1px solid var(--bd,#d9d3c4);background:#fff;border-radius:12px;padding:2px 10px;font-size:12px;cursor:pointer">${k}</button>`).join('')}</span><details class="info"><summary>ⓘ 圖例說明</summary><span class="sub">背景色＝2週確認後的階段；黑線＝費半週收盤；虛線＝分數；橘線＝加權指數（點圖例顯示；與費半同時顯示時起點對齊費半，<b>只顯示加權（點圖例隱藏費半）時左軸改為加權真實點位</b>）；頂端橫條＝<b>主要執行策略的艙位</b>（粗＝100%、細＝未滿倉；黑＝主策略確認、藍＝探單階段、金＝MA30 減倉中）；圖上標記＝本週動作（<b>下一個交易日收盤成交</b>）：築／牛＝探單進場 50%、進＝全倉進場、補＝補滿 100%、減＝MA30 減倉、加＝站回加回、停＝牛初停損、出＝出清；<b>在圖上拖曳可放大選取區間，雙擊還原</b>（5Y 以上費半改用對數軸）</span></details></div><div style="height:300px"><canvas id="cPh"></canvas></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${P.order.map(k=>`<span class="sub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c(k)};opacity:.55;vertical-align:-2px"></span> ${k}</span>`).join("")}</div>${P.wk&&P.wk.exec?`<div class="sub" style="margin-top:4px;display:flex;gap:12px;flex-wrap:wrap"><span><b style="color:#3b8fb5">▲築</b> 築底探單 50%</span><span><b style="color:#e68a3c">▲牛</b> 牛初探單 50%</span><span><b>▲進</b> 全倉進場</span><span><b style="color:#c8602a">▲補</b> 補滿 100%</span><span><b style="color:#c8602a">▲加</b> MA30 站回加回</span><span><b style="color:#b8860b">▽減</b> MA30 減倉</span><span><b style="color:#b8860b">▽停</b> 牛初停損</span><span><b style="color:#2e9e5b">▽出</b> 出清</span><span><b style="color:#2e9e5b">▽接</b> 主策略出清、探單接手</span></div>`:''}`:''}
 ${lab('延續性對照（8週前 → 本週）')}
 <table class="stat"><tr><th class="l">時點</th><th>分數</th><th>偏多訊號</th><th>距52週高（週收盤）</th><th>距週MA30</th><th class="l">階段（2週確認）</th></tr>${hr}</table>
 <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">各階段的歷史後續報酬（12週）與定義</summary>
@@ -568,10 +579,10 @@ const CONC=s12?`歷史上分數同為「${g.label}」之後 12 週：上漲機�
 const scC=tr0[0]==='bull'?'var(--up)':tr0[0]==='bear'?'var(--dn)':'var(--y)';
 const scPos=Math.max(0,Math.min(100,CU.score));
 const scGap=heldNow?`距出場線還有 <b>${Math.max(0,Math.round(CU.score-SS.exit))}</b> 分緩衝`:`距進場線還差 <b>${Math.max(0,Math.round(SS.entry-CU.score))}</b> 分`;
-const DECISION=`<div class="card dec" id="decision"><div class="dec-top"><span class="eyebrow" style="--c:var(--ink)">主策略 ${SS.entry}／${SS.exit}・決策</span><span class="sub">資料日 <b>${CU.date}</b>${S0.since?`　｜　自 ${S0.since} 的訊號週起`:''}</span></div>
+const DECISION=`<div class="card dec" id="decision"><div class="dec-top"><span class="eyebrow" style="--c:var(--ink)">執行策略・決策</span><span class="sub">資料日 <b>${CU.date}</b>${S0.since?`　｜　自 ${S0.since} 的訊號週起`:''}</span></div>
 <div class="dec-body"><div>
-<div class="dh"><div><div class="lab">現在</div><div class="state" style="--sc:${actCol}">${heldNow?'持有':'空手'}</div>
-<div class="pills"><span class="pill ${POS.p>0?'bull':'slate'}">艙位 ${pct(POS.p,0)}</span>${PS2?`<span class="pill" style="background:${PHC2[PS2]||'#999'};color:#fff">${PS2}</span>`:''}</div></div>
+<div class="dh"><div><div class="lab">執行策略目前</div><div class="state" style="--sc:${POS.p>0?'var(--up)':'var(--slate)'}">${POS.p>0?'持有 '+pct(POS.p,0):'空手'}</div>
+<div class="pills"><span class="pill slate">訊號來源・主策略 ${SS.entry}／${SS.exit}：${heldNow?'持有':'空手'}</span>${PS2?`<span class="pill" style="background:${PHC2[PS2]||'#999'};color:#fff">${PS2}</span>`:''}</div></div>
 <div class="scr" style="--tc:${scC}"><div class="sn">${num(CU.score,0)}<small>/100</small></div><div class="sg"><span>${g.label}</span><span class="stars">${'★'.repeat(g.stars)}${'☆'.repeat(5-g.stars)}</span>${tr0[1]!==g.label?`<span class="pill ${tr0[0]}">${tr0[1]}</span>`:''}</div></div></div>
 <div class="sbar" style="--bx:${SS.exit}%;--by:${SS.entry}%;--tc:${scC}" role="img" aria-label="分數 ${num(CU.score,0)}，出場線 ${SS.exit}，進場線 ${SS.entry}"><i class="mk" style="left:${scPos}%">${num(CU.score,0)}</i></div>
 <div class="sbl"><span style="left:${SS.exit}%">出場線 ${SS.exit}</span><span style="left:${SS.entry}%">進場線 ${SS.entry}</span></div>
@@ -607,7 +618,25 @@ function today3(){const U=R.usd2x,mk=(id,nm,sub,k,txt,tail,warn)=>{const K=KIND[
  const r3=U?mk('s-usd','USD 2倍',U.exec_date.slice(5)+' 收盤（明日）',U.kind,U.action,`目標 ${pct(U.target,0)}＝基準 ${pct(U.base,0)} × 波動係數 ${pct(U.scale,0)}`,(U.warn||[]).length?'資料需確認，點進去看':''):`<a class="t3r" href="#s-usd" style="--kc:var(--slate)"><span class="t3n">USD 2倍<small>—</small></span><span class="t3k"><i>○</i>未算出</span><span class="t3d">尚未算出，請看 USD 分頁</span></a>`;
  return `<div class="card t3" id="today3"><div class="t3h"><span class="eyebrow" style="--c:var(--ink)">今日三件事</span><span class="sub">點任一列跳到詳細面板</span></div>${r1}${r2}${r3}</div>`}
 const TODAY3=today3();
-h+=SECT('s-now','今日判讀')+FRESHH+WARNH+TODAY3+DECISION+TWP+execCard();
+function actCard(){const U=R.usd2x,X=(R.shadow&&R.shadow.checks&&R.shadow.checks.exec)||null,m=twModel(),ex=FMTD(execDate()).slice(5);
+ const prev=X?(X.changed?X.prev:X.exposure):m.p;
+ const stop=m.stop?`SOX 週收 ${Math.round(m.stop.px).toLocaleString()}`:m.nostop?'不設停損':'—';
+ const row=(nm,when,a,b,k,st)=>{const K=KIND[k]||KIND.hold;return `<div class="ar" style="--kc:${K.c}"><div class="an"><b>${nm}</b><small>${when}</small></div><div class="ap"><span>${pct(a,0)}</span><i>→</i><strong>${pct(b,0)}</strong></div><em>${K.t}</em><small class="as">停損：${st}</small></div>`};
+ const k=kindOf(m.act);
+ let h=row('SOX 訊號',ex+'（週一）收盤',prev,m.p,k,stop)+row('正2 00631L',ex+'（週一）收盤',prev,m.p,k,stop);
+ if(U)h+=row('USD 2倍',U.exec_date.slice(5)+' 收盤',U.prev_target==null?U.target:U.prev_target,U.target,U.kind,stop);
+ const prov=new Date(CU.date+'T00:00:00').getDay()!==5;
+ return `<div class="card" id="act"><h2>下一步要做什麼</h2><div class="sub">模型艙位：上一期 → 目標</div>${h}<p class="ad">${m.act}${U?'<br>USD：'+U.action:''}</p>${prov?`<div class="sub">⚠ 資料日 ${CU.date} 不是週五，00631L 與 SOX 以週五收盤訊號為準。</div>`:''}${U&&(U.warn||[]).length?'<div class="sub">⚠ USD 資料需確認</div>':''}</div>`}
+function nearCard(){const K=(R.shadow&&R.shadow.checks)||{},S=R.strategy||{},X=K.exec,m=K.ma30||{},out=[];
+ const probe=(nm,P,c)=>{if(!P)return;if(P.active){out.push([nm,'持倉中','']);return}const n=c.filter(x=>x[0]).length;out.push([nm,n+'/'+c.length,c.filter(x=>!x[0]).map(x=>x[1]).join('；')||'條件齊備'])};
+ if(!S.held){const B=K.bottom,A=K.probe;
+  if(B)probe('築底探單',B,[[B.deep_ok,`近26週最深 ${pct(B.mind,0)}（要 ≤${pct(B.P.deep,0)}）`],[B.age_ok,`止跌 ${B.lowage} 週（要 ≥${B.P.lowage}）`],[B.prem_ok,`離低點 ${pct(B.prem,0)}（要 ≤${pct(B.P.prem,0)}）`]]);
+  if(A)probe('牛初探單',A,[[A.deep_ok,`近26週最深 ${pct(A.mind,0)}（要 ≤${pct(A.P.deep,0)}）`],[A.dd_ok,`距高點 ${pct(A.dd,0)}（要低於 ${pct(A.P.dd_min,0)}）`],[A.trig_now,`廣度8週變化 ${num(A.d_breadth,2)}（要 ≥+${num(A.P.thr,2)}）`]]);
+  out.push([X&&X.exposure>0?'補滿 100%':'全倉進場',S.bull_now+'/'+S.need_entry,`還差 ${Math.max(0,S.need_entry-S.bull_now)} 顆偏多${X&&X.exposure>0?'，或另一個探單觸發':''}`]);
+ }else{out.push(['出清','餘裕 '+Math.max(0,S.bull_now-S.exit_max)+' 顆',`偏多降到 ≤${S.exit_max} 顆（現在 ${S.bull_now}）`]);
+  if(m.w30!=null)out.push([m.reduced?'MA30 加回':'MA30 減倉',pct(m.w30,0),m.reduced?'週收盤站回 MA30':'週收盤跌破 MA30']);}
+ return `<div class="card" id="near"><h2>接近觸發</h2>${out.map(o=>`<div class="nr"><b>${o[0]}</b><em>${o[1]}</em><span>${o[2]}</span></div>`).join('')}</div>`}
+h+=SECT('s-now','今日判讀')+FRESHH+WARNH+actCard()+nearCard()+DECISION+execCard();
 h+=phaseCard();
 h+='</section>'+usdSection()+SECT('s-sig','訊號與歷史分布');
 
@@ -628,11 +657,14 @@ o.push(`已連續${n.state?'偏多':'偏空'} <b>${n.streak}</b> 週｜近 26 �
 return o.join('<br>')}
 function sigLayer(L,nm,desc){const arr=(SDT?SDT.signals:[]).filter(x=>x.layer===L);if(!arr.length)return '';const v=CU.lights[L]||{light:'N',share:null,n:0};
 const bl=arr.filter(x=>x.now.state===true).length;
-const rows=arr.map(s=>{const n=s.now;return `<tr><td class="l" style="white-space:normal;min-width:190px"><b>${s.short}</b>：${s.rule}<br><span class="sub">${extraTxt(s)}</span></td><td class="stc">${stDot(n.state)}</td><td class="l" style="white-space:normal">${s.alab}<br><b>${fv(n.a,s.afmt)}</b></td><td class="l" style="white-space:normal">${s.blab}<br><b>${fv(n.b,s.bfmt)}</b></td><td class="${n.state?'pos':'neg'}"><b>${fd(n.diff,s.kind==='lvl'?'%':s.dunit)}</b></td><td class="l" style="white-space:normal">${flipTxt(s)}</td></tr>`}).join('');
+const NEAR={'%':.03,pp:.10,idx:.05,pt:.01,pt100:.12},isNear=s=>s.now.flip!=null&&Math.abs(s.now.flip)<=NEAR[s.kind==='lvl'?'%':s.dunit];
+const mkRow=s=>{const n=s.now;return `<tr><td class="l" style="white-space:normal;min-width:190px"><b>${s.short}</b>：${s.rule}<br><span class="sub">${extraTxt(s)}</span></td><td class="stc">${stDot(n.state)}</td><td class="l" style="white-space:normal">${s.alab}<br><b>${fv(n.a,s.afmt)}</b></td><td class="l" style="white-space:normal">${s.blab}<br><b>${fv(n.b,s.bfmt)}</b></td><td class="${n.state?'pos':'neg'}"><b>${fd(n.diff,s.kind==='lvl'?'%':s.dunit)}</b></td><td class="l" style="white-space:normal">${flipTxt(s)}</td></tr>`};
+const tbl=a=>`<div class="scroll"><table class="stat"><tr><th class="l">訊號與判定規則</th><th>狀態</th><th class="l">現值</th><th class="l">比較值（門檻）</th><th>差距</th><th class="l">離翻轉</th></tr>${a.map(mkRow).join('')}</table></div>`;
+const nr=arr.filter(isNear),far=arr.filter(s=>!isNear(s));
 const wk=arr[0].hist.map(h=>h.date);
 const mx=arr.map(s=>`<tr><td class="l"><b>${s.short}</b></td>${s.hist.map(h=>`<td class="${h.state==null?'':h.state?'pos':'neg'}" title="${s.alab} ${fv(h.a,s.afmt)}｜${s.blab} ${fv(h.b,s.bfmt)}">${h.state==null?'—':(h.state?'●':'○')+' '+fd(h.diff,s.kind==='lvl'?'%':s.dunit).replace(' 個百分點','pp')}</td>`).join('')}</tr>`).join('');
 return `<div class="lay" style="margin-bottom:14px"><div class="hd"><b>${nm}</b><span class="pill ${{G:'bull',Y:'mid',R:'bear',N:'na'}[v.light]}">${LT[v.light]}</span><span class="sub">偏多 ${bl}／${arr.length} 項（${v.share==null?'—':pct(v.share,0)}）｜${desc}</span></div>
-<div class="scroll"><table class="stat"><tr><th class="l">訊號與判定規則</th><th>狀態</th><th class="l">現值</th><th class="l">比較值（門檻）</th><th>差距</th><th class="l">離翻轉</th></tr>${rows}</table></div>
+${nr.length?tbl(nr):'<div class="sub">本層沒有接近翻轉的訊號</div>'}${far.length?`<details style="margin-top:8px"><summary class="sub">其他 ${far.length} 顆訊號</summary>${tbl(far)}</details>`:''}
 <details style="margin-top:8px"><summary class="sub" style="font-weight:600;cursor:pointer">近 ${wk.length} 週逐週數值（●多／○空；差距 vs 門檻）</summary><div class="scroll"><table class="stat" style="margin-top:6px"><tr><th class="l">訊號</th>${wk.map(d=>`<th>${d.slice(5)}</th>`).join('')}</tr>${mx}</table></div></details></div>`}
 function lightHist(){if(!SDT||!SDT.lights.length)return '';const LL={G:'bull',Y:'mid',R:'bear',N:'na'};
 const rows=SDT.lights.map((w,i)=>{const lb=i===0?'本週':i===1?'上週':i===2?'上上週':i+'週前';
@@ -679,10 +711,10 @@ ${hz.every(q=>((sm[q]||{}).n||0)===0)?`<div class="note" style="margin:0 0 10px"
 <div class="note">刻意不做歷史回補：回補的分數是事後用已知參數重算的，不算樣本外。實際上漲比例要和「當時預測上漲機率」對照，兩者長期接近才代表機率校準；筆數 &lt;8 時任何差距都可能只是運氣。</div></div>`;}
 
 // 圖表
-h+=`<div class="card"><span class="eyebrow">資金曲線</span><h2>主策略 vs 買進持有（SOX，單邊成本 10bp，對數軸）</h2>
+h+=`<div class="card"><span class="eyebrow">資金曲線</span><h2>執行策略 vs 主策略、買進持有（SOX，單邊成本 10bp，對數軸）</h2>
 <div class="tgs"><span class="sub">加入比較：</span>${[['加權指數','#2a9d8f','台股加權指數買進持有（價格指數，不含股息；資料較晚才開始，從那天起算 1 倍）'],['五級階梯','#a58bd0','舊版倉位規則：依分數分 5 檔，0／25／50／75／100%'],['月MA10趨勢','#e68a3c','費半收盤站上月線 10 個月均線就持有，否則空手'],['200日均線','#3b78c2','費半收盤站上 200 日均線就持有，否則空手']].map(([k,c,t])=>`<button class="chip" data-k="${k}" title="${t}" style="--c:${c}" aria-pressed="false"><i></i>${k}</button>`).join('')}</div>
 <div class="cw" style="height:400px"><canvas id="c1"></canvas></div>
-<div class="sub" style="margin:6px 0 10px">淡紅底＝主策略持有的期間（白底＝空手）；對數軸＝每一格是同樣的倍數；起點＝1 倍。</div>
+<div class="sub" style="margin:6px 0 10px">淡紅底＝執行策略有持股的期間（含部分艙位）；對數軸＝每一格是同樣的倍數；起點＝1 倍。</div>
 <details class="note" style="margin:0 0 16px"><summary>這幾條線各是什麼？（五級階梯、加權指數…）</summary><ul style="margin:6px 0 0 18px;padding:0;line-height:1.75">
 <li><b>主策略</b>：分數 ≥${(R.strategy||{}).entry||80} 全倉進場、持有中分數 &lt;${(R.strategy||{}).exit||45} 全數出清，只有 0% 或 100% 兩種部位。</li>
 <li><b>五級階梯</b>：舊版的倉位規則，現在只留作對照。同一個分數，分 5 檔決定部位：&lt;35 空手（0%）、35～50 四分之一（25%）、50～65 半倉（50%）、65～80 七成五（75%）、≥80 全倉（100%）；分數要越過門檻 3 分才換檔，避免來回跳。它的特色是「分批、慢慢加減」，主策略改成二元進出後，它的年化與回撤沒有更好，所以不再用它操作。</li>
@@ -690,7 +722,7 @@ h+=`<div class="card"><span class="eyebrow">資金曲線</span><h2>主策略 vs 
 <li><b>月MA10趨勢／200日均線</b>：最簡單的趨勢基準，用來檢驗「分數有沒有比一條均線更有用」。</li>
 <li><b>加權指數</b>：台股加權指數買進持有，只當對照。它是台幣價格指數、不含股息，資料從 <b id="twStart">1997 年</b> 才有，所以線從那天起算 1 倍（其他線從 1994 年起算，終點倍數不是同一段期間）；策略訊號是費半、不是用台股回測，所以不能直接比績效，看的是「台股本身走得如何、回撤多深」。</li></ul></details>
 <h3 class="h3">回撤（距歷史新高）</h3><div class="cw" style="height:210px"><canvas id="c2"></canvas></div>
-<div class="sub" style="margin-top:6px">深色面積＝主策略，灰細線＝買進持有。面積越淺、越少，代表躲過越多下跌。</div></div>`;
+<div class="sub" style="margin-top:6px">深色面積＝執行策略，紅線＝主策略 80/45，灰線＝買進持有。面積越淺、越少，代表躲過越多下跌。</div></div>`;
 
 h+=shadowCard();h+=probeHistCard();
 
@@ -813,6 +845,13 @@ ${fwdCard}
 h+='</div></details></section>'+SECT('s-limit','模型限制');
 h+=`<div class="card"><ul style="margin:0 0 0 18px"><li>本模型為研究工具，不構成投資建議；歷史勝率不保證未來。</li><li><b>主策略的進出場門檻（進 80／出 45）是看完 1994～2026 歷史、從 ${M.strategy_trials||0} 組網格中選出的，不是樣本外</b>；逐年 walk-forward 顯示參數並不穩定。它的價值是「降低最大回撤、避開大崩盤」，不是更準的預測；要以實際追蹤紀錄為準。</li><li>半導體約 30 年只有 5～6 個完整循環，樣本很小；每週取樣的多週報酬高度重疊，有效樣本遠少於觀測數（請看「獨立事件」）。</li><li>結構性變化（AI 資本支出、地緣政治、出口管制）可能使歷史關係失效。</li><li>廣度訊號使用「現有成分股」，存在存活者偏誤；官方經濟數據未使用 real-time vintage。</li><li>庫存、稼動率、CapEx、記憶體合約價、設備訂單原始數據無免費歷史序列，未入回測。</li><li>回測不含極端滑價、稅費與實際成交限制；現金報酬以 0 計；SOX 為價格指數、不可直接交易。</li><li>已試驗 ${M.trials} 組訊號/參數/方案，單一亮眼結果須以多重檢定後的 p_adj 與 Deflated Sharpe 看待。</li></ul></div>`;
 h+='</section>';$('#app').innerHTML=h;
+(function(){const set=(e,t)=>e.dataset.tab=t;
+ document.querySelectorAll('#app section.sec').forEach(s=>[...s.children].forEach(e=>{if(e.matches('.sech,.banner'))return;
+  const id=s.id;set(e,id==='s-usd'?'a':id==='s-now'?(e.id==='act'||e.id==='near'?'a':e.id==='decision'?'b':'c'):id==='s-sig'?(e.querySelector('.lgrid')?'b':'d'):id==='s-track'?(e.querySelector('#c1')?'c':'d'):'d')}));
+ const bar=document.createElement('div');bar.className='mtabs';bar.setAttribute('role','tablist');
+ bar.innerHTML=[['a','行動'],['b','原因'],['c','走勢'],['d','研究']].map(x=>`<button type="button" role="tab" data-t="${x[0]}">${x[1]}</button>`).join('');document.body.appendChild(bar);
+ const show=t=>{document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('on',e.dataset.tab===t));bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));window.dispatchEvent(new Event('resize'))};
+ bar.onclick=e=>{const t=e.target.dataset.t;if(t){show(t);scrollTo(0,0)}};show('a');})();
 // 版面後處理：表格橫向捲動漸層提示；手機黏頂迷你狀態列
 (function(){
  // 1) 所有表格都放進可捲動容器，並在左右邊緣加漸層提示（還有內容可捲才出現）
@@ -926,7 +965,7 @@ const D=C.dates,INK='#2b2a27',BH='#9a9488',EXC={'加權指數':'#2a9d8f','五級
 const E={...C.eq},DDm={...C.dd};
 {const X=(C.idx||{})['加權指數'];if(X&&X.length===D.length){let b=null,pk=0;const q=[],w=[];X.forEach(v=>{if(v==null){q.push(null);w.push(null);return}if(b==null)b=v;const e=v/b;pk=Math.max(pk,e);q.push(e);w.push(e/pk-1)});E['加權指數']=q;DDm['加權指數']=w;const f0=q.findIndex(v=>v!=null),el=document.getElementById('twStart');if(el&&f0>=0)el.textContent=D[f0]}}
 const SL=window.__SL||{RT:[],open:null};const ix=d=>{let lo=0,hi=D.length-1;while(lo<hi){const m=(lo+hi)>>1;if(D[m]<d)lo=m+1;else hi=m}return lo};
-const segs=(SL.RT||[]).map(x=>[ix(x[0]),ix(x[1])]);if(SL.open)segs.push([ix(SL.open),D.length-1]);
+const XS=((((R.shadow||{}).checks||{}).exec)||{}).exp_series||{},segs=[];{let a=null;D.forEach((d,i)=>{const on=XS[d]>0;if(on&&a==null)a=i;if(!on&&a!=null){segs.push([a,i]);a=null}});if(a!=null)segs.push([a,D.length-1])}
 const bands={id:'hold',beforeDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x}}=ch;ctx.save();ctx.fillStyle='rgba(209,69,59,.085)';segs.forEach(([i0,i1])=>{const x0=x.getPixelForValue(i0),x1=x.getPixelForValue(i1);ctx.fillRect(x0,a.top,Math.max(1.5,x1-x0),a.bottom-a.top)});ctx.restore()}};
 const endLab={id:'endLab',afterDatasetsDraw(ch){const ctx=ch.ctx,a=ch.chartArea,it=[];
  ch.data.datasets.forEach((ds,i)=>{if(!ch.isDatasetVisible(i)||!ds.endText)return;let j=ds.data.length-1;while(j>0&&ds.data[j]==null)j--;const p=ch.getDatasetMeta(i).data[j];if(p)it.push({y:p.y,t:ds.endText(ds.data[j]),c:ds.endColor||ds.borderColor})});
@@ -937,7 +976,8 @@ const fx=v=>(v>=100?v.toFixed(0):v.toFixed(1))+'×',fp=v=>(v*100).toFixed(0)+'%'
 const mkDs=(src,key,fmt)=>{const L=[];
  L.push({label:'買進持有',data:src['買進持有'],borderColor:BH,borderWidth:key==='eq'?1.6:1.2,pointRadius:0,tension:0,order:3,endText:v=>'買進持有 '+fmt(v),endColor:'#7a7467'});
  Object.keys(EXC).forEach(k=>{if(src[k])L.push({label:k,data:src[k],borderColor:EXC[k],borderWidth:k==='加權指數'?1.4:1.1,pointRadius:0,tension:0,hidden:true,order:2,endText:v=>k+' '+fmt(v)})});
- const m={label:'主策略',data:src['主策略'],borderColor:INK,borderWidth:key==='eq'?2.4:1.4,pointRadius:0,tension:0,order:1,endText:v=>'主策略 '+fmt(v)};
+ const X=src['執行策略'];if(X)L.push({label:'主策略 80/45',data:src['主策略'],borderColor:'#d1453b',borderWidth:1.2,pointRadius:0,tension:0,order:2,endText:v=>'80/45 '+fmt(v)});
+ const nm=X?'執行策略':'主策略',m={label:nm,data:src[nm],borderColor:INK,borderWidth:key==='eq'?2.4:1.4,pointRadius:0,tension:0,order:1,endText:v=>nm+' '+fmt(v)};
  if(key==='dd'){m.fill='origin';m.backgroundColor='rgba(43,42,39,.17)'}L.push(m);return L};
 const tipCb=fmt=>({title:i=>i[0].label,label:c=>c.dataset.label+'：'+fmt(c.parsed.y)});
 const c1=NC(document.getElementById('c1'),{type:'line',plugins:[bands,endLab],data:{labels:D,datasets:mkDs(E,'eq',fx)},options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{right:118,top:6}},interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:tipCb(fx)}},scales:{x:xs,y:{type:'logarithmic',grid:{color:'rgba(43,42,39,.06)'},ticks:{callback:v=>[1,2,5,10,20,50,100,200,500,1000].includes(+v)?v+'×':''}}}}});
