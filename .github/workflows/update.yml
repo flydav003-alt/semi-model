@@ -3,6 +3,7 @@ on:
   schedule:
     - cron: "30 22 * * 5"   # 週任務：週五 22:30 UTC＝台北週六 06:30（美股收盤後）。寫每週驗證紀錄、寄 Email 週報
     - cron: "0 4 * * 2-5"   # 日任務：週二～週五 04:00 UTC＝台北中午 12:00（前一晚美股已收盤）。只更新 USD 日波動係數與樣本外紀錄，不寄信、不寫週驗證紀錄
+    - cron: "0 4 * * 1"     # 週一任務：台北週一中午。更新 00685L 價格；本週艙位有變動才寄提醒
   workflow_dispatch: {}      # 手動 Run workflow：視同週任務（寫紀錄、寄信）
 permissions:
   contents: write
@@ -20,7 +21,7 @@ jobs:
       - name: 判斷這次是日任務還是週任務
         id: mode
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "0 4 * * 2-5" ]; then
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ "${{ github.event.schedule }}" = "0 4 * * 2-5" ] || [ "${{ github.event.schedule }}" = "0 4 * * 1" ]; }; then
             echo "daily=true" >> "$GITHUB_OUTPUT"
           else
             echo "daily=false" >> "$GITHUB_OUTPUT"
@@ -46,6 +47,15 @@ jobs:
         if: steps.mode.outputs.daily != 'true'
         continue-on-error: true      # 寄信失敗不影響更新；狀態沒寫入，下次會再試
         run: python notify.py
+        env:
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          REPORT_URL: ${{ vars.REPORT_URL }}
+      - name: 週一提醒（本週艙位有變動才寄）
+        if: github.event.schedule == '0 4 * * 1' && steps.calc_daily.outcome == 'success'
+        continue-on-error: true
+        run: python notify.py --only-action
         env:
           EMAIL_USER: ${{ secrets.EMAIL_USER }}
           EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
