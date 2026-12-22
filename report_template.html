@@ -341,6 +341,13 @@ header,.top,.hdr{background:linear-gradient(120deg,#1b1f6b,#2451c7 60%,#0b84b8)!
 #app .tw-act{background:color-mix(in srgb,var(--kc) 14%,#fff)!important;border:2px solid var(--kc)!important}
 #app #near{border-top:6px solid #0b84b8}#app #near em{color:#0072d6}
 .mtabs{background:#1b1f6b!important}.mtabs button[aria-selected=true]{background:#ffb300!important;color:#1b1f6b!important}
+#opSum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+#opSum a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-radius:12px;background:var(--kc);color:#fff;text-decoration:none;font-size:15px}#opSum b{font-size:20px}
+#opPair>div{min-width:0}#twCalc .uc-out{margin-top:10px}
+#app #opPair .card.tw.act-day{background:var(--hue);border-color:var(--hue)}#app #opPair .act-day .tw-head h2{color:#fff;font-size:21px}#app #opPair .act-day .eyebrow{background:#fff!important;color:#1b1f6b!important}
+#app #opPair .act-day .tw-act,#app #opPair .act-day .tw-r{background:#fff!important;border-radius:12px}#app #opPair .act-day .tw-r{padding:10px}#app #opPair .act-day>.note{background:#fff;padding:8px;border-radius:8px}
+#app #opPair .card.tw.expired{filter:grayscale(.85)}.expmsg{background:#fff1c2;color:#6b4700;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700}
+@media (min-width:1000px){#opPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}#app #opPair .tw-g{grid-template-columns:minmax(0,1fr);min-height:0}#app #opPair .uc-g{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><div id="mini" class="mini" aria-hidden="true"></div><main id="app"></main>
 <script>
 const R = /*__DATA__*/null;
@@ -869,13 +876,37 @@ h+='</section>';$('#app').innerHTML=h;
  const note=$('#usdMain>.note'),rr=$('#usdMain .tw-r');
  if(note&&rr){const d=document.createElement('div');d.className='tw-c stop sp';d.innerHTML='<span class="tw-k">艙位算法</span>'+note.innerHTML;rr.appendChild(d);note.remove()}
  if(n&&last)last.after(n);
+ /* V1.27：雙欄、正2 換算、過期執行日、動作日變色、雙標的摘要 */
+ if(tw&&u){const U=R.usd2x,m=twModel();
+  const pair=document.createElement('div');pair.id='opPair';const A=document.createElement('div'),B=document.createElement('div');pair.append(A,B);tw.before(pair);
+  const calc=document.createElement('div');calc.className='card';calc.id='twCalc';
+  calc.innerHTML=`<h2>換算成股數・00631L</h2><div class="sub">目標艙位 ${pct(m.p,0)}。只存在這個瀏覽器。</div><div class="uc-g"><label>總資金（台幣，正2 與現金合計）<input id="twCap" inputmode="decimal" autocomplete="off" placeholder="例：1000000"></label><label>目前持有股數（1 張＝1000 股）<input id="twSh" inputmode="decimal" autocomplete="off" placeholder="0"></label><label>00631L 股價（請填下單價）<input id="twPx" inputmode="decimal" autocomplete="off"></label></div><div id="twOut" class="uc-out" aria-live="polite"></div>`;
+  A.append(tw,calc);B.append(u);if(c)B.append(c);if(how)B.append(how);
+  const el=k=>calc.querySelector('#'+k),val=k=>{const t=el(k).value.replace(/,/g,'').trim();return t===''?NaN:Number(t)};
+  try{const v=JSON.parse(localStorage.getItem('twcalc')||'{}');['twCap','twSh','twPx'].forEach(k=>{if(v[k])el(k).value=v[k]})}catch(e){}
+  const run=()=>{try{localStorage.setItem('twcalc',JSON.stringify({twCap:el('twCap').value,twSh:el('twSh').value,twPx:el('twPx').value}))}catch(e){}
+   const cap=val('twCap'),px=val('twPx'),have=el('twSh').value.trim()===''?0:val('twSh');
+   if(!(cap>0&&px>0&&have>=0)){el('twOut').textContent='輸入總資金和股價後，這裡會算出要買或賣幾股。';return}
+   const goal=Math.floor(cap*m.p/px),d=goal-Math.floor(have),q=Math.abs(d);
+   el('twOut').innerHTML=`<b style="font-size:20px">${d>0?'買進':d<0?'賣出':'不用交易'}${q?` ${Math.floor(q/1000)} 張 ${q%1000} 股`:''}</b><br><span class="sub">目標持有 ${goal.toLocaleString()} 股（未計手續費與稅）</span>`};
+  calc.addEventListener('input',run);run();
+  const now=Date.now(),md=x=>x.slice(5).replace('-','/');
+  const mark=(card,kind,day,close)=>{const act=!['flat','hold'].includes(kind);if(act)card.classList.add('act-day'),card.style.setProperty('--hue',KIND[kind].c);
+   if(now>Date.parse(day+close)){card.classList.add('expired');card.querySelector('.tw-head h2').textContent=`原定 ${md(day)} 收盤（已過執行日）`;
+    card.querySelector('.tw-head').insertAdjacentHTML('afterend',`<div class="expmsg">⚠ 這個執行日已經過了${act?'，當時有買賣訊號，請確認是否已成交':''}。等下次更新再看新指令。</div>`)}};
+  const tk=kindOf(m.act),td=FMTD(execDate());mark(tw,tk,td,'T13:30:00+08:00');
+  const uk=U&&KIND[U.kind]?U.kind:'hold';if(U)mark(u,uk,U.exec_date,'T21:00:00Z');
+  const sum=document.createElement('div');sum.id='opSum';
+  const chip=(href,nm,k,old)=>`<a href="#${href}" style="--kc:${old?'#77746c':KIND[k].c}"><span>${nm}</span><b>${old?'已過期':KIND[k].t}</b></a>`;
+  sum.innerHTML=chip('twPanel','正2',tk,tw.classList.contains('expired'))+chip('usdMain','USD',uk,u.classList.contains('expired'));
+  const dec=$('#decision');if(dec)dec.before(sum)}
  const K=(R.shadow&&R.shadow.checks)||{},box=$('#decision .next');
  if(box){const f=(nm,P,c)=>!P?'':`${nm} ${P.active?'持倉中':c.filter(Boolean).length+'/3'}`;
   const t=[f('築底',K.bottom,K.bottom?[K.bottom.deep_ok,K.bottom.age_ok,K.bottom.prem_ok]:[]),f('牛初',K.probe,K.probe?[K.probe.deep_ok,K.probe.dd_ok,K.probe.trig_now]:[])].filter(Boolean).join('　｜　');
   if(t)box.insertAdjacentHTML('beforeend',`<span><b style="display:inline;font-size:14px">探單：${t}</b><br>主策略空手時，任一探單三項全中就先進 50%，不必等分數 80。</span>`)}}
 (function(){const set=(e,t)=>e.dataset.tab=t;
  document.querySelectorAll('#app section.sec').forEach(s=>[...s.children].forEach(e=>{if(e.matches('.sech,.banner'))return;
-  const id=s.id;set(e,id==='s-usd'?'a':id==='s-now'?(['decision','twPanel','usdMain','usdCalc','usdHow','near'].includes(e.id)?'a':e.querySelector('#c1')||e.matches('.card')&&e.textContent.includes('混合探單')&&!e.textContent.includes('牛熊階段與延續性')?'b':'c'):id==='s-sig'?(e.querySelector('.lgrid')?'b':'d'):id==='s-track'?(e.querySelector('#c1')?'c':'d'):'d')}));
+  const id=s.id;set(e,id==='s-usd'?'a':id==='s-now'?(['opSum','opPair','decision','twPanel','usdMain','usdCalc','usdHow','near'].includes(e.id)?'a':e.querySelector('#c1')||e.matches('.card')&&e.textContent.includes('混合探單')&&!e.textContent.includes('牛熊階段與延續性')?'b':'c'):id==='s-sig'?(e.querySelector('.lgrid')?'b':'d'):id==='s-track'?(e.querySelector('#c1')?'c':'d'):'d')}));
  const bar=document.createElement('div');bar.className='mtabs';bar.setAttribute('role','tablist');
  bar.innerHTML=[['a','行動'],['b','原因'],['c','走勢'],['d','研究']].map(x=>`<button type="button" role="tab" data-t="${x[0]}">${x[1]}</button>`).join('');document.body.appendChild(bar);
  const show=t=>{document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('on',e.dataset.tab===t));bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));window.dispatchEvent(new Event('resize'))};
