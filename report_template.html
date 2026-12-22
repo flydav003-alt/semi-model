@@ -333,7 +333,7 @@ details.banner.fold>div{margin-top:8px;font-weight:400}
 :root{--up:#e5202e;--up2:#ff7a73;--dn:#009e58;--dn2:#4cc77a;--y:#f5a300;--o:#ff7a00;--ok:#0072d6;--slate:#3f579a;--bd:#e6d7b5}
 header,.top,.hdr{background:linear-gradient(120deg,#1b1f6b,#2451c7 60%,#0b84b8)!important}
 #app .card.dec,#app .card.tw{border:2px solid var(--hue);border-top-width:8px;box-shadow:0 8px 22px color-mix(in srgb,var(--hue) 22%,transparent)}
-#app #decision{--hue:#3b3fd1}#app #twPanel{--hue:#e8590c}#app #s-usd .card.tw{--hue:#8b2fc9}
+#app #decision{--hue:#3b3fd1}#app #twPanel{--hue:#e8590c}#app #usdMain{--hue:#8b2fc9}
 #app #decision>.dec-top .eyebrow,#app .card.tw .eyebrow{background:var(--hue)!important;color:#fff!important}
 #app .card.dec .next{background:#fff1c2;border-left:5px solid var(--y)}
 #app .tw-act{background:color-mix(in srgb,var(--kc) 14%,#fff)!important;border:2px solid var(--kc)!important}
@@ -860,10 +860,16 @@ ${fwdCard}
 h+='</div></details></section>'+SECT('s-limit','模型限制');
 h+=`<div class="card"><ul style="margin:0 0 0 18px"><li>本模型為研究工具，不構成投資建議；歷史勝率不保證未來。</li><li><b>主策略的進出場門檻（進 80／出 45）是看完 1994～2026 歷史、從 ${M.strategy_trials||0} 組網格中選出的，不是樣本外</b>；逐年 walk-forward 顯示參數並不穩定。它的價值是「降低最大回撤、避開大崩盤」，不是更準的預測；要以實際追蹤紀錄為準。</li><li>半導體約 30 年只有 5～6 個完整循環，樣本很小；每週取樣的多週報酬高度重疊，有效樣本遠少於觀測數（請看「獨立事件」）。</li><li>結構性變化（AI 資本支出、地緣政治、出口管制）可能使歷史關係失效。</li><li>廣度訊號使用「現有成分股」，存在存活者偏誤；官方經濟數據未使用 real-time vintage。</li><li>庫存、稼動率、CapEx、記憶體合約價、設備訂單原始數據無免費歷史序列，未入回測。</li><li>回測不含極端滑價、稅費與實際成交限制；現金報酬以 0 計；SOX 為價格指數、不可直接交易。</li><li>已試驗 ${M.trials} 組訊號/參數/方案，單一亮眼結果須以多重檢定後的 p_adj 與 Deflated Sharpe 看待。</li></ul></div>`;
 h+='</section>';$('#app').innerHTML=h;
-{const n=$('#near'),u=$('#s-usd');if(n&&u)u.appendChild(n)}
+{const tw=$('#twPanel'),u=$('#s-usd .card.tw'),c=$('#usdCalc'),n=$('#near');let last=tw;
+ if(tw&&u){u.id='usdMain';tw.after(u);last=u;if(c){u.after(c);last=c}document.querySelectorAll('a[href="#s-usd"]').forEach(a=>a.setAttribute('href','#usdMain'))}
+ if(n&&last)last.after(n);
+ const K=(R.shadow&&R.shadow.checks)||{},box=$('#decision .next');
+ if(box){const f=(nm,P,c)=>!P?'':`${nm} ${P.active?'持倉中':c.filter(Boolean).length+'/3'}`;
+  const t=[f('築底',K.bottom,K.bottom?[K.bottom.deep_ok,K.bottom.age_ok,K.bottom.prem_ok]:[]),f('牛初',K.probe,K.probe?[K.probe.deep_ok,K.probe.dd_ok,K.probe.trig_now]:[])].filter(Boolean).join('　｜　');
+  if(t)box.insertAdjacentHTML('beforeend',`<span><b style="display:inline;font-size:14px">探單：${t}</b><br>主策略空手時，任一探單三項全中就先進 50%，不必等分數 80。</span>`)}}
 (function(){const set=(e,t)=>e.dataset.tab=t;
  document.querySelectorAll('#app section.sec').forEach(s=>[...s.children].forEach(e=>{if(e.matches('.sech,.banner'))return;
-  const id=s.id;set(e,id==='s-usd'?'a':id==='s-now'?(e.id==='decision'||e.id==='twPanel'?'a':e.querySelector('#c1')||e.matches('.card')&&e.textContent.includes('混合探單')&&!e.textContent.includes('牛熊階段與延續性')?'b':'c'):id==='s-sig'?(e.querySelector('.lgrid')?'b':'d'):id==='s-track'?(e.querySelector('#c1')?'c':'d'):'d')}));
+  const id=s.id;set(e,id==='s-usd'?'a':id==='s-now'?(['decision','twPanel','usdMain','usdCalc','near'].includes(e.id)?'a':e.querySelector('#c1')||e.matches('.card')&&e.textContent.includes('混合探單')&&!e.textContent.includes('牛熊階段與延續性')?'b':'c'):id==='s-sig'?(e.querySelector('.lgrid')?'b':'d'):id==='s-track'?(e.querySelector('#c1')?'c':'d'):'d')}));
  const bar=document.createElement('div');bar.className='mtabs';bar.setAttribute('role','tablist');
  bar.innerHTML=[['a','行動'],['b','原因'],['c','走勢'],['d','研究']].map(x=>`<button type="button" role="tab" data-t="${x[0]}">${x[1]}</button>`).join('');document.body.appendChild(bar);
  const show=t=>{document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('on',e.dataset.tab===t));bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));window.dispatchEvent(new Event('resize'))};
