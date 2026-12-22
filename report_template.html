@@ -346,6 +346,17 @@ header,.top,.hdr{background:linear-gradient(120deg,#1b1f6b,#2451c7 60%,#0b84b8)!
 #app #opPair .act-day .tw-act,#app #opPair .act-day .tw-r{background:#fff!important;border-radius:12px}#app #opPair .act-day .tw-r{padding:10px}#app #opPair .act-day>.note{background:#fff;padding:8px;border-radius:8px}
 #app #opPair .card.tw.expired{filter:grayscale(.85)}.expmsg{background:#fff1c2;color:#6b4700;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700}
 @media (min-width:1000px){#opPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:stretch}#twPanel{grid-area:1/1}#usdMain{grid-area:1/2}#twCalc{grid-area:2/1}#usdCalc{grid-area:2/2}#usdHow{grid-area:3/2}#app #opPair .tw-g{grid-template-columns:minmax(0,1fr);min-height:0}#app #opPair .uc-g{grid-template-columns:minmax(0,1fr)}}
+/* V1.31 尺寸：整頁縮放＋壓低大字與留白 */
+:root{--z:.8}:root[data-z="s"]{--z:.7}:root[data-z="l"]{--z:1}
+#app{zoom:var(--z)}
+@media screen{#app .mast{background:none!important;box-shadow:none!important;clip-path:none!important;border-image:linear-gradient(100deg,#1b1f6b,#2451c7 60%,#0b84b8) fill 0 // 0 100vmax}}
+#zoomBox{display:inline-flex;align-items:center;gap:4px;color:#fff;font-size:14px;margin-left:12px}
+#zoomBox button{border:1px solid rgba(255,255,255,.5);background:none;color:#fff;border-radius:8px;min-width:34px;min-height:30px;font-size:14px}#zoomBox button[aria-pressed=true]{background:#fff;color:#1b1f6b;font-weight:700}
+#opSum{margin-bottom:10px}#opSum a{padding:8px 14px}#opSum b{font-size:17px}
+#app #decision .state{font-size:40px;line-height:1.15}#app #decision .sn{font-size:52px;line-height:1.1}#app .section-gap,#app section.sec>.sech{margin-top:10px;margin-bottom:8px}
+#app .card{margin-bottom:12px}
+@media screen and (max-width:700px){:root{--z:.88}:root[data-z="s"]{--z:.78}:root[data-z="l"]{--z:1}
+#app .card{padding:14px}#app #decision .state{font-size:34px}#app #decision .sn{font-size:44px}}
 </style></head><body><div id="mini" class="mini" aria-hidden="true"></div><main id="app"></main>
 <script>
 const R = /*__DATA__*/null;
@@ -894,6 +905,12 @@ function layoutActionCards(){const tw=$('#twPanel'),u=$('#s-usd .card.tw'),c=$('
   const t=[f('築底',K.bottom,K.bottom?[K.bottom.deep_ok,K.bottom.age_ok,K.bottom.prem_ok]:[]),f('牛初',K.probe,K.probe?[K.probe.deep_ok,K.probe.dd_ok,K.probe.trig_now]:[])].filter(Boolean).join('　｜　');
   if(t)box.insertAdjacentHTML('beforeend',`<span><b style="display:inline;font-size:14px">探單：${t}</b><br>主策略空手時，任一探單三項全中就先進 50%，不必等分數 80。</span>`)}}
 layoutActionCards();
+/* 字級：小／中／大，預設中；記在這個瀏覽器 */
+(function(){const hd=document.querySelector('header,.top,.hdr');if(!hd)return;
+ const box=document.createElement('div');box.id='zoomBox';box.innerHTML='字級 '+[['s','小'],['m','中'],['l','大']].map(x=>`<button type="button" data-z="${x[0]}">${x[1]}</button>`).join('');hd.appendChild(box);
+ const set=z=>{document.documentElement.dataset.z=z;box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.z===z));try{localStorage.setItem('uiZoom',z)}catch(e){}window.dispatchEvent(new Event('resize'))};
+ box.onclick=e=>{if(e.target.dataset.z)set(e.target.dataset.z)};
+ let z='m';try{z=localStorage.getItem('uiZoom')||'m'}catch(e){}set(['s','m','l'].includes(z)?z:'m')})();
 /* 手機四分頁 */
 (function(){const set=(e,t)=>e.dataset.tab=t;
  document.querySelectorAll('#app section.sec').forEach(s=>[...s.children].forEach(e=>{if(e.matches('.sech,.banner'))return;
