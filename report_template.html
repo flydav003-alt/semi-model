@@ -329,6 +329,16 @@ td,th{font-feature-settings:"tnum" 1,"lnum" 1}
 details.banner.fold>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:28px}
 details.banner.fold>summary::-webkit-details-marker{display:none}details.banner.fold>summary::before{content:none}details.banner.fold>summary i{font-style:normal;font-size:17px}
 details.banner.fold>div{margin-top:8px;font-weight:400}
+/* V1.26 鮮豔配色：要改回只需刪掉本段 */
+:root{--up:#e5202e;--up2:#ff7a73;--dn:#009e58;--dn2:#4cc77a;--y:#f5a300;--o:#ff7a00;--ok:#0072d6;--slate:#3f579a;--bd:#e6d7b5}
+header,.top,.hdr{background:linear-gradient(120deg,#1b1f6b,#2451c7 60%,#0b84b8)!important}
+#app .card.dec,#app .card.tw{border:2px solid var(--hue);border-top-width:8px;box-shadow:0 8px 22px color-mix(in srgb,var(--hue) 22%,transparent)}
+#app #decision{--hue:#3b3fd1}#app #twPanel{--hue:#e8590c}#app #s-usd .card.tw{--hue:#8b2fc9}
+#app #decision>.dec-top .eyebrow,#app .card.tw .eyebrow{background:var(--hue)!important;color:#fff!important}
+#app .card.dec .next{background:#fff1c2;border-left:5px solid var(--y)}
+#app .tw-act{background:color-mix(in srgb,var(--kc) 14%,#fff)!important;border:2px solid var(--kc)!important}
+#app #near{border-top:6px solid #0b84b8}#app #near em{color:#0072d6}
+.mtabs{background:#1b1f6b!important}.mtabs button[aria-selected=true]{background:#ffb300!important;color:#1b1f6b!important}
 </style></head><body><div id="mini" class="mini" aria-hidden="true"></div><main id="app"></main>
 <script>
 const R = /*__DATA__*/null;
@@ -588,7 +598,7 @@ const DECISION=`<div class="card dec" id="decision"><div class="dec-top"><span c
 <div class="dec-body"><div>
 <div class="dh"><div><div class="lab">執行策略目前</div><div class="state" style="--sc:${POS.p>0?'var(--up)':'var(--slate)'}">${POS.p>0?'持有 '+pct(POS.p,0):'空手'}</div>
 <div class="pills"><span class="pill slate">主策略 ${SS.entry}／${SS.exit}：${heldNow?'持有':'空手'}</span>${PS2?`<span class="pill" style="background:${PHC2[PS2]||'#999'};color:#fff">${PS2}</span>`:''}</div></div>
-<div class="scr" style="--tc:${scC}"><div class="sn">${num(CU.score,0)}<small>/100</small></div><div class="sg"><span>${g.label}</span><span class="stars">${'★'.repeat(g.stars)}${'☆'.repeat(5-g.stars)}</span>${tr0[1]!==g.label?`<span class="pill ${tr0[0]}">${tr0[1]}</span>`:''}</div></div></div>
+<div class="scr" style="--tc:${scC==='var(--y)'?'#9a5b00':scC}"><div class="sn">${num(CU.score,0)}<small>/100</small></div><div class="sg"><span>${g.label}</span><span class="stars">${'★'.repeat(g.stars)}${'☆'.repeat(5-g.stars)}</span>${tr0[1]!==g.label?`<span class="pill ${tr0[0]}">${tr0[1]}</span>`:''}</div></div></div>
 <div class="sbar" style="--bx:${SS.exit}%;--by:${SS.entry}%;--tc:${scC}" role="img" aria-label="分數 ${num(CU.score,0)}，出場線 ${SS.exit}，進場線 ${SS.entry}"><i class="mk" style="left:${scPos}%">${num(CU.score,0)}</i></div>
 <div class="sbl"><span style="left:${SS.exit}%">出場線 ${SS.exit}</span><span style="left:${SS.entry}%">進場線 ${SS.entry}</span></div>
 <div class="next"><small>下一個交易日</small><b>${NA.t}</b><span>週訊號以每週最後一個交易日收盤確認，下一個交易日收盤成交。${heldNow&&S0.open_ret!=null?`本段至今 <b class="${cls(S0.open_ret)}">${pct(S0.open_ret)}</b>（未含成本）。`:''}</span></div>
@@ -641,7 +651,7 @@ function nearCard(){const K=(R.shadow&&R.shadow.checks)||{},S=R.strategy||{},X=K
  }else{out.push(['出清','餘裕 '+Math.max(0,S.bull_now-S.exit_max)+' 顆',`偏多降到 ≤${S.exit_max} 顆（現在 ${S.bull_now}）`]);
   if(m.w30!=null)out.push([m.reduced?'MA30 加回':'MA30 減倉',pct(m.w30,0),m.reduced?'週收盤站回 MA30':'週收盤跌破 MA30']);}
  return `<div class="card" id="near"><h2>接近觸發</h2>${out.map(o=>`<div class="nr"><b>${o[0]}</b><em>${o[1]}</em><span>${o[2]}</span></div>`).join('')}</div>`}
-h+=SECT('s-now','今日判讀')+FRESHH+WARNH+actCard()+nearCard()+DECISION+execCard();
+h+=SECT('s-now','今日判讀')+FRESHH+WARNH+DECISION+TWP+nearCard()+execCard();
 h+=phaseCard();
 h+='</section>'+usdSection()+SECT('s-sig','訊號與歷史分布');
 
@@ -850,9 +860,10 @@ ${fwdCard}
 h+='</div></details></section>'+SECT('s-limit','模型限制');
 h+=`<div class="card"><ul style="margin:0 0 0 18px"><li>本模型為研究工具，不構成投資建議；歷史勝率不保證未來。</li><li><b>主策略的進出場門檻（進 80／出 45）是看完 1994～2026 歷史、從 ${M.strategy_trials||0} 組網格中選出的，不是樣本外</b>；逐年 walk-forward 顯示參數並不穩定。它的價值是「降低最大回撤、避開大崩盤」，不是更準的預測；要以實際追蹤紀錄為準。</li><li>半導體約 30 年只有 5～6 個完整循環，樣本很小；每週取樣的多週報酬高度重疊，有效樣本遠少於觀測數（請看「獨立事件」）。</li><li>結構性變化（AI 資本支出、地緣政治、出口管制）可能使歷史關係失效。</li><li>廣度訊號使用「現有成分股」，存在存活者偏誤；官方經濟數據未使用 real-time vintage。</li><li>庫存、稼動率、CapEx、記憶體合約價、設備訂單原始數據無免費歷史序列，未入回測。</li><li>回測不含極端滑價、稅費與實際成交限制；現金報酬以 0 計；SOX 為價格指數、不可直接交易。</li><li>已試驗 ${M.trials} 組訊號/參數/方案，單一亮眼結果須以多重檢定後的 p_adj 與 Deflated Sharpe 看待。</li></ul></div>`;
 h+='</section>';$('#app').innerHTML=h;
+{const n=$('#near'),u=$('#s-usd');if(n&&u)u.appendChild(n)}
 (function(){const set=(e,t)=>e.dataset.tab=t;
  document.querySelectorAll('#app section.sec').forEach(s=>[...s.children].forEach(e=>{if(e.matches('.sech,.banner'))return;
-  const id=s.id;set(e,id==='s-usd'?'a':id==='s-now'?(e.id==='act'||e.id==='near'?'a':e.id==='decision'?'b':'c'):id==='s-sig'?(e.querySelector('.lgrid')?'b':'d'):id==='s-track'?(e.querySelector('#c1')?'c':'d'):'d')}));
+  const id=s.id;set(e,id==='s-usd'?'a':id==='s-now'?(e.id==='decision'||e.id==='twPanel'?'a':e.querySelector('#c1')||e.matches('.card')&&e.textContent.includes('混合探單')&&!e.textContent.includes('牛熊階段與延續性')?'b':'c'):id==='s-sig'?(e.querySelector('.lgrid')?'b':'d'):id==='s-track'?(e.querySelector('#c1')?'c':'d'):'d')}));
  const bar=document.createElement('div');bar.className='mtabs';bar.setAttribute('role','tablist');
  bar.innerHTML=[['a','行動'],['b','原因'],['c','走勢'],['d','研究']].map(x=>`<button type="button" role="tab" data-t="${x[0]}">${x[1]}</button>`).join('');document.body.appendChild(bar);
  const show=t=>{document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('on',e.dataset.tab===t));bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));window.dispatchEvent(new Event('resize'))};
