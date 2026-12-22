@@ -329,6 +329,8 @@ td,th{font-feature-settings:"tnum" 1,"lnum" 1}
 details.banner.fold>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none;min-height:28px}
 details.banner.fold>summary::-webkit-details-marker{display:none}details.banner.fold>summary::before{content:none}details.banner.fold>summary i{font-style:normal;font-size:17px}
 details.banner.fold>div{margin-top:8px;font-weight:400}
+@media (min-width:701px){#app #twPanel .tw-g,#app #usdMain .tw-g{min-height:245px}}
+#app #usdMain .tw-r .stop b{font-size:inherit;display:inline}
 /* V1.26 鮮豔配色：要改回只需刪掉本段 */
 :root{--up:#e5202e;--up2:#ff7a73;--dn:#009e58;--dn2:#4cc77a;--y:#f5a300;--o:#ff7a00;--ok:#0072d6;--slate:#3f579a;--bd:#e6d7b5}
 header,.top,.hdr{background:linear-gradient(120deg,#1b1f6b,#2451c7 60%,#0b84b8)!important}
@@ -862,6 +864,10 @@ h+=`<div class="card"><ul style="margin:0 0 0 18px"><li>本模型為研究工具
 h+='</section>';$('#app').innerHTML=h;
 {const tw=$('#twPanel'),u=$('#s-usd .card.tw'),c=$('#usdCalc'),n=$('#near');let last=tw;
  if(tw&&u){u.id='usdMain';tw.after(u);last=u;if(c){u.after(c);last=c}document.querySelectorAll('a[href="#s-usd"]').forEach(a=>a.setAttribute('href','#usdMain'))}
+ const how=[...document.querySelectorAll('#s-usd>*')].find(e=>e.textContent.trim().startsWith('今天怎麼算出來的'));
+ if(how&&last){how.id='usdHow';last.after(how);last=how}
+ const note=$('#usdMain>.note'),rr=$('#usdMain .tw-r');
+ if(note&&rr){const d=document.createElement('div');d.className='tw-c stop sp';d.innerHTML='<span class="tw-k">艙位算法</span>'+note.innerHTML;rr.appendChild(d);note.remove()}
  if(n&&last)last.after(n);
  const K=(R.shadow&&R.shadow.checks)||{},box=$('#decision .next');
  if(box){const f=(nm,P,c)=>!P?'':`${nm} ${P.active?'持倉中':c.filter(Boolean).length+'/3'}`;
@@ -869,7 +875,7 @@ h+='</section>';$('#app').innerHTML=h;
   if(t)box.insertAdjacentHTML('beforeend',`<span><b style="display:inline;font-size:14px">探單：${t}</b><br>主策略空手時，任一探單三項全中就先進 50%，不必等分數 80。</span>`)}}
 (function(){const set=(e,t)=>e.dataset.tab=t;
  document.querySelectorAll('#app section.sec').forEach(s=>[...s.children].forEach(e=>{if(e.matches('.sech,.banner'))return;
-  const id=s.id;set(e,id==='s-usd'?'a':id==='s-now'?(['decision','twPanel','usdMain','usdCalc','near'].includes(e.id)?'a':e.querySelector('#c1')||e.matches('.card')&&e.textContent.includes('混合探單')&&!e.textContent.includes('牛熊階段與延續性')?'b':'c'):id==='s-sig'?(e.querySelector('.lgrid')?'b':'d'):id==='s-track'?(e.querySelector('#c1')?'c':'d'):'d')}));
+  const id=s.id;set(e,id==='s-usd'?'a':id==='s-now'?(['decision','twPanel','usdMain','usdCalc','usdHow','near'].includes(e.id)?'a':e.querySelector('#c1')||e.matches('.card')&&e.textContent.includes('混合探單')&&!e.textContent.includes('牛熊階段與延續性')?'b':'c'):id==='s-sig'?(e.querySelector('.lgrid')?'b':'d'):id==='s-track'?(e.querySelector('#c1')?'c':'d'):'d')}));
  const bar=document.createElement('div');bar.className='mtabs';bar.setAttribute('role','tablist');
  bar.innerHTML=[['a','行動'],['b','原因'],['c','走勢'],['d','研究']].map(x=>`<button type="button" role="tab" data-t="${x[0]}">${x[1]}</button>`).join('');document.body.appendChild(bar);
  const show=t=>{document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('on',e.dataset.tab===t));bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));window.dispatchEvent(new Event('resize'))};
