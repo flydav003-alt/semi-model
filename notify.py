@@ -164,6 +164,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--test", action="store_true")
     ap.add_argument("--alert", default=None)
+    ap.add_argument("--only-action", action="store_true", help="週一提醒：本週艙位有變動才寄，不更新通知狀態")
     a = ap.parse_args()
     url = os.environ.get("REPORT_URL", "")
     manual = os.environ.get("GITHUB_EVENT_NAME", "") == "workflow_dispatch" or os.environ.get("NOTIFY_MANUAL") == "1"
@@ -180,6 +181,11 @@ def main():
     if res["meta"].get("synthetic"):
         print("合成資料，不通知"); return
     cur = snapshot(res)
+    if a.only_action:
+        x = ((res.get("shadow") or {}).get("checks") or {}).get("exec") or {}
+        age = (dt.date.today() - dt.date.fromisoformat(cur["week"])).days
+        if not x.get("changed") or age > 5:
+            print("本週沒有要執行的動作，不寄週一提醒"); return
     sp = Path(a.state)
     prev = json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else None
     s, t, h = build_report(res, cur, prev, url, manual)
@@ -187,6 +193,8 @@ def main():
     if a.dry_run:
         return
     send(s, t, h)
+    if a.only_action:
+        print("週一提醒已寄出"); return
     sp.parent.mkdir(parents=True, exist_ok=True)
     sp.write_text(json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8")            # 寄成功才更新；失敗會留到下次再寄
     print("已寄出：", s)
