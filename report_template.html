@@ -357,6 +357,12 @@ header,.top,.hdr{background:linear-gradient(120deg,#1b1f6b,#2451c7 60%,#0b84b8)!
 #app .card{margin-bottom:12px}
 @media screen and (max-width:700px){:root{--z:.88}:root[data-z="s"]{--z:.78}:root[data-z="l"]{--z:1}
 #app .card{padding:14px}#app #decision .state{font-size:34px}#app #decision .sn{font-size:44px}}
+
+/* V1.32 出入場規則表：手機改成每條規則一張小卡，不用左右滑 */
+@media(max-width:700px){#rulesCard table.stat,#rulesCard table.stat tbody,#rulesCard table.stat tr,#rulesCard table.stat td{display:block;width:auto}#rulesCard table.stat tr:first-child{display:none}
+#rulesCard table.stat tr{padding:10px 0;border-bottom:1px solid var(--line)}#rulesCard table.stat td{padding:3px 0!important;min-width:0!important;border:0!important;text-align:left}
+#rulesCard table.stat td.rn{font-size:15px;padding-bottom:5px!important}#rulesCard table.stat td[data-l]::before{content:attr(data-l);display:inline-block;min-width:76px;color:#7B7567;font-size:12px;font-weight:650;vertical-align:top}
+#rulesCard table.stat td[data-l]{display:flex;gap:6px}#rulesCard table.stat td[data-l]>*{flex:1}}
 </style></head><body><div id="mini" class="mini" aria-hidden="true"></div><main id="app"></main>
 <script>
 const R = /*__DATA__*/null;
@@ -580,6 +586,23 @@ ${condTable}
 <ul style="margin:10px 0 0 18px;padding:0;font-size:13px"><li>共 <b>${S.n_roundtrips}</b> 輪完整進出，單輪勝率 ${pct(S.rt_win,0)}、平均 ${pct(S.rt_mean)}（價格指數，未含成本）；Deflated Sharpe ${num(S.dsr,3)}（已計入 ${S.trials} 組網格試驗）。</li>${wfTxt}<li>各期間並非都贏買進持有：${Object.keys(P).map(k=>{const a=P[k]['主策略'],b=P[k]['買進持有'];return a&&b&&a.cagr!=null?`${k} ${a.cagr>=b.cagr?'贏':'輸'}年化 ${pct(Math.abs(a.cagr-b.cagr))}、回撤${a.mdd>b.mdd?'較淺':'較深'}`:''}).filter(x=>x).join('；')}。優勢集中在少數大崩盤。</li></ul></details>
 <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">進出場紀錄（${RT.length} 輪完整進出${opT?'＋目前持有中':''}）</summary><div style="margin-top:8px">${tradeBox}</div></details>
 <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">為什麼是 ${S.entry}／${S.exit}？門檻微調後，績效穩不穩</summary><div style="margin-top:8px">${sliceBox}</div></details></div>`}
+// ── 出入場規則一覽（V1.32）：數字全部讀自模型設定，改規則時頁面自動跟著變；預設展開 ──
+function rulesCard(){
+const S=R.strategy||{},K=(R.shadow&&R.shadow.checks)||{},Pp=(K.probe||{}).P||{deep:-0.30,dd_min:-0.15,thr:0.35,lag:8,stop:0.15,size:0.5},Pb=(K.bottom||{}).P||{deep:-0.40,lowage:4,prem:0.15,stop:null,size:0.5};
+const EN=S.entry!=null?S.entry:80,EX=S.exit!=null?S.exit:45,need=S.need_entry,nn=S.n_now,TVv=Math.round((((R.usd2x||{}).tv)||0.7)*100),pc=x=>Math.round(Math.abs(x)*100)+'%';
+const stopP=Pp.stop!=null?pc(Pp.stop):'—',szP=pc(Pp.size||0.5);
+const rows=[
+['主策略 '+EN+'／'+EX,`分數 ≥ <b>${EN}</b>${need&&nn?`（約 ${need}／${nn} 顆偏多）`:''}`,`分數 &lt; <b>${EX}</b> 全部出清；若探單條件仍成立，改由探單部位接手`,'無','100%'],
+['牛初探單<div class="sub">主策略空手時才看</div>',`近 26 週最深跌幅 ≤ <b>−${pc(Pp.deep)}</b>；目前仍低於 52 週高點 ≥ <b>${pc(Pp.dd_min)}</b>；9 檔權值股站上 40 週線的比例，${Pp.lag} 週內上升 ≥ <b>+${Pp.thr}</b>`,'持有到主策略確認（分數 ≥'+EN+'）後補滿 100%',`進場價下跌 <b>${stopP}</b> 就減倉（築底還在就剩 50%，否則出清）`,szP],
+['築底探單<div class="sub">主策略空手時才看</div>',`近 26 週最深跌幅 ≤ <b>−${pc(Pb.deep)}</b>；連續 ≥ <b>${Pb.lowage}</b> 週沒再創 26 週新低（週收盤）；週收盤離 26 週低點 ≤ <b>+${pc(Pb.prem)}</b>`,'持有到主策略確認（分數 ≥'+EN+'）後補滿 100%',Pb.stop==null?'<b>不設停損</b>':'進場價下跌 '+pc(Pb.stop),pc(Pb.size||0.5)],
+['兩個探單到齊','築底與牛初同時成立（誰先觸發誰先買 50%，另一個到了再補）','主策略確認後補滿 100%；此階段沒有 MA30 減倉、也沒有「分數 <'+EX+'」出場','只有牛初的 −'+stopP,'100%'],
+['MA30 減倉<div class="sub">主策略確認後才適用</div>','—',`週收盤 ≤ <b>30 週均線</b>：減 <b>${CUTS}</b>（剩 ${KEEP}）；站回均線：加回全倉；進場當週不減倉`,'—',`剩 ${KEEP}`],
+['USD 日波動係數<div class="sub">只有 USD 用</div>','—',`每天收盤算：目標艙位 = 週基準艙位 × 係數；係數 = min(1, <b>${TVv}%</b> ÷ 近 20 日年化波動)，取 25% 一級；隔一個交易日收盤調整`,'—','0～100%（25% 一級）'],
+['台股正2（00685L）<div class="sub">不加日波動</div>','同週基準艙位','同週基準艙位（含探單、MA30 減倉）','同上','＝基準艙位']];
+const tb=rows.map(r=>`<tr><td class="l rn" style="white-space:nowrap"><b>${r[0]}</b></td><td class="l" data-l="進場" style="white-space:normal;min-width:230px"><span>${r[1]}</span></td><td class="l" data-l="出場／減倉" style="white-space:normal;min-width:230px"><span>${r[2]}</span></td><td class="l" data-l="停損" style="white-space:normal;min-width:150px"><span>${r[3]}</span></td><td data-l="部位" class="l"><span>${r[4]}</span></td></tr>`).join('');
+return `<div class="card" id="rulesCard"><h2>目前採用的出入場規則（一覽）</h2><div class="sub" style="margin:-6px 0 10px">數字讀自模型設定，改規則時這張表自動更新。所有訊號都以<b>週五收盤</b>判斷。</div>
+<div class="scroll nomax"><table class="stat"><tr><th class="l">規則</th><th class="l">什麼時候進場</th><th class="l">什麼時候出場／減倉</th><th class="l">停損</th><th>部位</th></tr>${tb}</table></div>
+<div class="note" style="margin-top:10px"><b>執行時間</b>：週五收盤出訊號 → 台股隔一個交易日（週一）收盤成交；USD 看美股週一收盤（台北週二約 05:00）。回測單邊成本 10bp。<br><b>容易記混的三點</b>：①探單期間，MA30 減倉與「分數 &lt;${EX} 出場」都不適用（分數本來就低）；②築底探單不設停損，風險靠 50% 的倉位大小控制；③MA30 是 30 週均線（約日線 150 日），不是 120 日。</div></div>`;}
 const STRATH=stratCard();
 const SS=R.strategy||{entry:80,exit:45},heldNow=CU.exposure>0,actCol=heldNow?'var(--up)':'var(--slate)';
 const PHC2={'牛-主升':'var(--up)','牛-回檔':'var(--up2)','過渡':'var(--y)','震盪':'#9a9488','熊-築底':'#3b8fb5','熊-下跌':'var(--dn)'},PS2=R.phase&&R.phase.state;
@@ -719,6 +742,7 @@ h+=`<div class="card"><span class="eyebrow">歷史分布</span><h2>目前狀態�
 <div class="note">獨立事件＝間隔 ≥ 該期間週數的觀測；每週取樣的報酬高度重疊，請以獨立事件數判斷可信度（&lt;8 者勿當真）。${SRC_NOTE}（資料日 ${CU.date}）</div></div>`;
 
 h+=STRATH;
+h+=rulesCard();
 h+='</section>'+SECT('s-track','追蹤紀錄');
 const TR=R.track;
 if(TR){const sm=TR.summary||{};const hz=['4','8','12','26'];
@@ -914,7 +938,7 @@ layoutActionCards();
 /* 手機四分頁 */
 (function(){const set=(e,t)=>e.dataset.tab=t;
  document.querySelectorAll('#app section.sec').forEach(s=>[...s.children].forEach(e=>{if(e.matches('.sech,.banner'))return;
-  const id=s.id;set(e,id==='s-usd'?'a':id==='s-now'?(['opSum','opPair','decision','twPanel','usdMain','usdCalc','usdHow','near'].includes(e.id)?'a':e.querySelector('#c1')||e.matches('.card')&&e.textContent.includes('混合探單')&&!e.textContent.includes('牛熊階段與延續性')?'b':'c'):id==='s-sig'?(e.querySelector('.lgrid')?'b':'d'):id==='s-track'?(e.querySelector('#c1')?'c':'d'):'d')}));
+  const id=s.id;set(e,id==='s-usd'?'a':id==='s-now'?(['opSum','opPair','decision','twPanel','usdMain','usdCalc','usdHow','near'].includes(e.id)?'a':e.querySelector('#c1')||e.matches('.card')&&e.textContent.includes('混合探單')&&!e.textContent.includes('牛熊階段與延續性')?'b':'c'):id==='s-sig'?(e.querySelector('.lgrid')||e.id==='rulesCard'?'b':'d'):id==='s-track'?(e.querySelector('#c1')?'c':'d'):'d')}));
  const bar=document.createElement('div');bar.className='mtabs';bar.setAttribute('role','tablist');
  bar.innerHTML=[['a','行動'],['b','原因'],['c','走勢'],['d','研究']].map(x=>`<button type="button" role="tab" data-t="${x[0]}">${x[1]}</button>`).join('');document.body.appendChild(bar);
  const show=t=>{document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('on',e.dataset.tab===t));bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));window.dispatchEvent(new Event('resize'))};
