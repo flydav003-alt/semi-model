@@ -1,12 +1,12 @@
 {
- "week": "2026-12-24",
+ "week": "2026-12-31",
  "held": false,
  "phase": "熊-下跌",
  "near": false,
- "near_b": true,
+ "near_b": false,
  "near_p": true,
  "near_ma": false,
- "ma30_dist": -0.14926682161370064,
+ "ma30_dist": -0.17758796548934774,
  "score": 33.33333333333333,
  "bull": 6,
  "n": 18,
@@ -15,9 +15,9 @@
  "need_entry": 15,
  "exit_max": 8,
  "since": "2026-10-16",
- "exec_exposure": 0.0,
- "exec_label": "空手",
+ "exec_exposure": 0.5,
+ "exec_label": "築底探單",
  "data_issue": null,
  "data_reason": null,
- "week_status": "partial"
+ "week_status": "complete"
 }
